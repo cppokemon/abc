@@ -1,0 +1,87 @@
+#include <condition_variable>
+#include <functional>
+#include <iostream>
+#include <mutex>
+#include <queue>
+#include <thread>
+#include <vector>
+
+using namespace std;
+
+class ThreadPool {
+public:
+    explicit ThreadPool(size_t threadCount) : stopPool(false) {
+        for (size_t i = 0; i < threadCount; ++i) {
+            workers.emplace_back([this]() {
+                while (true) {
+                    function<void()> task;
+
+                    {
+                        unique_lock<mutex> lock(queueMutex);
+                        taskCv.wait(lock, [this]() {
+                            return stopPool || !tasks.empty();
+                        });
+
+                        if (stopPool && tasks.empty()) {
+                            return;
+                        }
+
+                        task = move(tasks.front());
+                        tasks.pop();
+                    }
+
+                    task();
+                }
+            });
+        }
+    }
+
+    void enqueueTask(function<void()> task) {
+        {
+            lock_guard<mutex> lock(queueMutex);
+            if (stopPool) {
+                return;
+            }
+            tasks.push(move(task));
+        }
+        taskCv.notify_one();
+    }
+
+    ~ThreadPool() {
+        {
+            lock_guard<mutex> lock(queueMutex);
+            stopPool = true;
+        }
+        taskCv.notify_all();
+
+        for (thread& worker : workers) {
+            if (worker.joinable()) {
+                worker.join();
+            }
+        }
+    }
+
+private:
+    vector<thread> workers;
+    queue<function<void()>> tasks;
+    mutex queueMutex;
+    condition_variable taskCv;
+    bool stopPool;
+};
+
+int main() {
+    ThreadPool pool(3);
+    mutex printMutex;
+
+    for (int i = 1; i <= 8; ++i) {
+        pool.enqueueTask([i, &printMutex]() {
+            this_thread::sleep_for(chrono::milliseconds(150));
+            lock_guard<mutex> lock(printMutex);
+            cout << "Task " << i << " executed by thread "
+                 << this_thread::get_id() << endl;
+        });
+    }
+
+    this_thread::sleep_for(chrono::milliseconds(800));
+    return 0;
+}
