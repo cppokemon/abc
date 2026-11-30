@@ -1,0 +1,114 @@
+```cpp
+#include <cstring>
+#include <fcntl.h>
+#include <iostream>
+#include <sys/mman.h>
+#include <sys/stat.h>
+#include <sys/wait.h>
+#include <unistd.h>
+
+using namespace std;
+
+int main() {
+    const char* shmName = "/os_lab_shm_demo";
+    const size_t shmSize = 256;
+
+    int fd = shm_open(shmName, O_CREAT | O_RDWR, 0666);
+    if (fd == -1) {
+        perror("shm_open");
+        return 1;
+    }
+
+    if (ftruncate(fd, shmSize) == -1) {
+        perror("ftruncate");
+        close(fd);
+        shm_unlink(shmName);
+        return 1;
+    }
+
+    void* ptr = mmap(nullptr, shmSize, PROT_READ | PROT_WRITE, MAP_SHARED, fd, 0);
+    if (ptr == MAP_FAILED) {
+        perror("mmap");
+        close(fd);
+        shm_unlink(shmName);
+        return 1;
+    }
+
+    close(fd);
+
+    pid_t pid = fork();
+    if (pid < 0) {
+        perror("fork");
+        munmap(ptr, shmSize);
+        shm_unlink(shmName);
+        return 1;
+    }
+
+    if (pid == 0) {
+        sleep(1);
+        char* sharedMsg = static_cast<char*>(ptr);
+        cout << "Child (PID " << getpid() << ") read from shared memory: "
+             << sharedMsg << endl;
+        munmap(ptr, shmSize);
+        _exit(0);
+    } else {
+        char* sharedMsg = static_cast<char*>(ptr);
+        const char* message = "Hello Child from Shared Memory";
+        strncpy(sharedMsg, message, shmSize - 1);
+        sharedMsg[shmSize - 1] = '\0';
+
+        wait(NULL);
+        cout << "Parent (PID " << getpid() << ") finished after child exited." << endl;
+
+        munmap(ptr, shmSize);
+        shm_unlink(shmName);
+    }
+
+    return 0;
+}
+
+```
+
+---
+
+## Theory for Exam Paper
+
+### Aim
+
+To implement interprocess communication between a parent process and a child process using POSIX shared memory.
+
+### Concepts Involved
+
+* **Shared Memory IPC**: A mechanism where two or more processes map a common region of physical/virtual address space into their own address spaces so they can exchange data directly without copying through pipes or message queues on every transfer.
+* **`shm_open()` and `ftruncate()**`: `shm_open()` creates or opens a named POSIX shared memory object and returns a file descriptor; `ftruncate()` sets its byte size.
+* **`mmap()` and `munmap()**`: `mmap()` maps the shared memory object into the calling process's address space (`MAP_SHARED` makes updates visible to other processes mapping the same region). `munmap()` unmaps the region when no longer needed.
+* **`shm_unlink()`**: Removes the shared memory object name from the system so resources are freed once all mappings close.
+* **Process Creation and Synchronization (`fork()`, `wait()`)**: `fork()` creates a child process that inherits the shared memory mapping, while `wait()` lets the parent wait until the child completes reading before cleanup.
+
+### Algorithm
+
+1. Start the program and define a shared memory name and buffer size.
+2. Create or open a shared memory object using `shm_open()` and configure its size using `ftruncate()`.
+3. Map the shared memory object into the process address space with `mmap()` using read/write permissions and `MAP_SHARED`, then close the file descriptor.
+4. Create a child process using `fork()`.
+5. In the child process (`pid == 0`), wait briefly or read the string stored in the mapped memory region, display it, unmap memory with `munmap()`, and terminate.
+6. In the parent process (`pid > 0`), write the message into the mapped shared memory region, call `wait(NULL)` for the child process to finish, unmap the memory, and unlink the shared memory object via `shm_unlink()`.
+
+### Applications
+
+* **High-Throughput Data Pipelines**: Sharing large buffers, frames, or arrays between processes without repeated kernel copy overhead.
+* **Producer-Consumer Systems**: Passing data batches between worker processes in real-time or media applications.
+* **Multi-Process Scientific or Simulation Tools**: Allowing cooperating processes to inspect or update shared state tables.
+* **Local Service Communication**: Fast data exchange between cooperating processes running on the same machine.
+
+### Advantages
+
+* **High Speed**: Once mapped, processes read and write memory directly without extra system-call data copies per message.
+* **Suitable for Large Data**: Handles large structures and buffers efficiently compared to byte-stream pipes for bulky payloads.
+* **Inherited Across `fork()**`: Child processes naturally access the established shared mapping alongside newly created processes opening the named object.
+
+### Disadvantages
+
+* **Requires Synchronization**: Shared memory does not prevent race conditions on its own; mutexes, semaphores, or condition variables are needed when concurrent writers/readers overlap.
+* **Manual Cleanup Needed**: Unmapped or unlinked segments can linger if a process crashes before cleanup (`shm_unlink` / `munmap`).
+* **Higher Coordination Complexity**: Designing safe shared layouts and avoiding stale or partial reads takes more care than simple message channels.
