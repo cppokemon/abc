@@ -1,0 +1,326 @@
+# **Operating System Practical No. 1 – Disk Space Usage Using Shell Script**
+
+Below is the complete practical in one place, arranged in the order you can write it in your practical exam notebook.
+
+## **1. Aim**
+
+To write and execute a shell script to display the disk space usage of a file system, including total space, used space, available space and usage percentage.
+
+## **2. Theory**
+
+### **A. Operating System**
+
+An Operating System (OS) is system software that acts as an interface between the user and computer hardware. It manages resources such as CPU, memory, files and input/output devices.
+
+Examples: Windows, Linux, macOS and Android.
+
+### **B. Shell**
+
+A shell is a command-line interpreter that allows users to communicate with the operating system by entering commands.
+
+It accepts commands from the user, interprets them and executes them.
+
+Examples:
+
+- Bash (Bourne Again Shell)
+- sh (Bourne Shell)
+- Zsh (Z Shell)
+- Csh (C Shell)
+
+### **C. Shell Scripting**
+
+Shell scripting is the process of writing multiple shell commands in a single file to perform a particular task automatically.
+
+- Shell scripts generally use the `.sh` extension.
+- They help automate repetitive tasks.
+- The first line `#!/bin/bash` specifies the Bash interpreter.
+
+### **D. File System**
+
+A file system is a method used by an operating system to organize, store and manage files and directories on storage devices.
+
+It helps the operating system keep track of where files are stored and how much storage space is available.
+
+Examples: FAT32, NTFS, ext4 and exFAT.
+
+### **E. Disk Space Management**
+
+Disk space management is the process of monitoring and managing storage space on a computer.
+
+It helps users identify how much storage is:
+
+- **Total Space:** Entire storage capacity of the file system.
+- **Used Space:** Storage space currently occupied by files and data.
+- **Available Space:** Storage space that is still available for use.
+- **Usage Percentage:** Percentage of storage space being used.
+
+The general formula is:
+
+\\[ \text{Usage Percentage} = \frac{\text{Used Space}}{\text{Total Space}}\times100 \\]
+
+### **F. Commands Used in the Practical**
+
+| Command       | Description                                                     |
+| ------------- | --------------------------------------------------------------- |
+| `#!/bin/bash` | Specifies Bash as the script interpreter.                       |
+| `echo`        | Displays a message on the screen.                               |
+| `df`          | Displays disk space information.                                |
+| `df -h`       | Displays disk space in human-readable units like KB, MB and GB. |
+| `awk`         | Used to filter and process text.                                |
+| `print`       | Displays selected information in AWK.                           |
+| `\\|`         | Pipe operator; sends the output of one command to another.      |
+
+### **G. Important AWK Terms**
+
+AWK is a text-processing utility used to search, filter and display specific information from text.
+
+\| Term | Meaning |\
+\|---|---|\
+\| `NR` | Current line number. |\
+\| `NR == 1` | Checks whether the current line is the first line. |\
+\| `$1` | First column of the current line. |\
+\| `$2` | Second column of the current line. |\
+\| `$3` | Third column of the current line. |\
+\| `$4` | Fourth column of the current line. |\
+\| `$5` | Fifth column of the current line. |\
+\| `$NF` | Last column of the current line. |\
+\| `print` | Prints the selected information. |\
+\| `||` | Logical OR operator. |
+
+**Note:** The root file system `/` is the top-level directory of a Linux file system. This program displays the disk information for the root file system.
+
+## **3. Applications**
+
+1. **System Administration:** Helps system administrators monitor storage space.
+2. **Disk Space Monitoring:** Checks how much storage is used and available.
+3. **Automation:** Automatically generates disk usage information.
+4. **Storage Management:** Helps identify when storage space is running low.
+5. **Server Management:** Helps monitor storage on Linux servers.
+6. **Backup Management:** Helps ensure sufficient space is available for backups.
+7. **Report Generation:** Can be used to generate disk usage reports.
+8. **Performance Monitoring:** Helps prevent problems caused by completely full disks.
+
+## **4. Advantages**
+
+1. **Easy to Use:** Simple commands make the script easy to understand.
+2. **Time Saving:** Displays disk information quickly.
+3. **Automation:** Eliminates the need to manually check disk usage repeatedly.
+4. **Human-Readable Output:** The `-h` option displays storage in KB, MB and GB.
+5. **Efficient Monitoring:** Helps identify low disk space.
+6. **Cost Effective:** Uses built-in Linux commands without requiring additional software.
+7. **Quick Execution:** Executes quickly and consumes very few system resources.
+
+## **5. Disadvantages**
+
+1. **Shell Dependency:** The script requires a compatible shell such as Bash.
+2. **Limited Functionality:** Basic scripts may not provide advanced storage analysis.
+3. **Error Handling:** Handling errors can become difficult in complex scripts.
+4. **Portability Issues:** Some commands may behave differently across operating systems.
+5. **Security Risks:** Incorrect scripts can accidentally modify or damage files.
+6. **Output Dependency:** Changes in command output formats can affect AWK field selection.
+7. **Permission Issues:** Some disk-related operations may require administrator privileges.
+
+## **6. Algorithm**
+
+1. Start.
+2. Specify the Bash interpreter using the shebang.
+3. Display the heading "Disk Space Usage".
+4. Execute the `df -h` command to obtain disk space information.
+5. Pass the output of `df -h` to AWK using the pipe operator.
+6. Select the first line and the line containing the root mount point `/`.
+7. Extract the required columns using `$1`, `$2`, `$3`, `$4` and `$5`.
+8. Display the file system name, total space, used space, available space and usage percentage.
+9. Stop.
+
+## **7. Program**
+
+```
+#!/bin/bash
+
+echo "Disk Space Usage"
+
+df -h | awk 'NR == 1 || $NF == "/" {
+    print "Filesystem : " $1
+    print "Total Space: " $2
+    print "Used Space : " $3
+    print "Available  : " $4
+    print "Usage      : " $5
+}'
+```
+
+## **8. Explanation of the Program**
+
+Let's understand the program line by line.
+
+**Line 1:**
+
+```
+#!/bin/bash
+```
+
+- It is called the shebang.
+- It specifies that the script should run using the Bash shell.
+
+**Line 2:**
+
+```
+echo "Disk Space Usage"
+```
+
+\- The `echo` command displays the given message on the screen.
+
+**Line 3:**
+
+```
+df -h | awk 'NR == 1 || $NF == "/" {
+```
+
+- `df` displays disk space information.
+- `-h` displays the information in human-readable format.
+- `|` passes the output of `df -h` to AWK.
+- `awk` processes the output.
+- `NR == 1` selects the first line containing column headings.
+- `$NF == "/"` selects the line where the mount point is `/`.
+- `||` means OR, so either condition can be true.
+
+**Remaining lines:**
+
+```
+print "Filesystem : " $1
+print "Total Space: " $2
+print "Used Space : " $3
+print "Available  : " $4
+print "Usage      : " $5
+```
+
+These statements display the required information.
+
+- `$1` – File system name.
+- `$2` – Total space.
+- `$3` – Used space.
+- `$4` – Available space.
+- `$5` – Usage percentage.
+
+## **9. Output**
+
+**Sample output**
+
+```
+Disk Space Usage
+
+Filesystem : /dev/sda1
+Total Space: 50G
+Used Space : 30G
+Available  : 20G
+Usage      : 60%
+```
+
+This is an illustrative output. Actual values depend on your computer.
+
+## **10. Analysis**
+
+1. The program uses the `df -h` command to retrieve disk space information.
+2. The pipe operator passes the output to AWK.
+3. AWK filters the output and selects the required information.
+4. The script displays the total, used and available disk space.
+5. It also displays the percentage of disk space being used.
+6. The program helps users monitor the storage capacity of their system.
+
+## **11. Conclusion / Result**
+
+The shell script to display disk space usage of the file system was successfully implemented and executed. It displays the file system name, total space, used space, available space and usage percentage using Linux commands.
+
+## **12. How to Execute the Program**
+
+If the examiner asks you to execute the program in a Linux terminal, follow these steps.
+
+**Step 1: Create a shell script file**
+
+```
+nano disk.sh
+```
+
+**Step 2:** Type or paste the program into the file.
+
+**Step 3:** Save the file using `Ctrl + O`, press Enter and exit using `Ctrl + X`.
+
+**Step 4: Give execution permission**
+
+```
+chmod +x disk.sh
+```
+
+**Step 5: Execute the script**
+
+```
+./disk.sh
+```
+
+## **13. Important Viva Questions and Answers**
+
+\| Question | Answer |\
+\|---|---|\
+\| 1. What is an operating system? | System software that manages computer hardware and software resources. |\
+\| 2. What is a shell? | A command-line interpreter between the user and OS. |\
+\| 3. What is shell scripting? | Writing multiple shell commands in a file to automate tasks. |\
+\| 4. What is Bash? | Bash stands for Bourne Again Shell. |\
+\| 5. What is the use of `df`? | It displays disk space information. |\
+\| 6. What is the use of `df -h`? | It displays disk space in human-readable units. |\
+\| 7. What is AWK? | A text-processing utility used to filter and format data. |\
+\| 8. What is a pipe operator? | It passes the output of one command as input to another command. |\
+\| 9. What is `echo`? | It displays text on the screen. |\
+\| 10. What is `NR` in AWK? | It represents the current line number. |\
+\| 11. What is `$1` in AWK? | It represents the first column. |\
+\| 12. What is `$NF`? | It represents the last column. |\
+\| 13. What is the shebang? | The first line that specifies which interpreter executes the script. |\
+\| 14. What is the root directory? | The top-level directory represented by `/` in Linux. |\
+\| 15. What is the extension of a shell script? | Usually `.sh`. |\
+\| 16. What does `chmod +x` do? | It adds execute permission to a file. |\
+\| 17. What does `||` mean? | Logical OR operator. |\
+\| 18. What is disk space management? | Monitoring and managing storage space. |\
+\| 19. What is the difference between used and available space? | Used space is occupied; available space is still usable. |\
+\| 20. Why do we use shell scripts? | To automate repetitive tasks and save time. |
+
+## **Last-minute revision: Remember these 10 things**
+
+**Shell**
+
+Command interpreter
+
+**Bash**
+
+Bourne Again Shell
+
+**df**
+
+Displays disk space
+
+**-h**
+
+Human-readable format
+
+**AWK**
+
+Text processing
+
+**echo**
+
+Displays text
+
+**|**
+
+Pipe operator
+
+**NR**
+
+Current line number
+
+**$1, $2, $3...**
+
+Column numbers
+
+**chmod +x**
+
+Adds execution permission
+
+**My advice:** Since you are starting from zero, first understand the theory and the meaning of each command. Then practise writing the algorithm and program without looking. For the viva, focus especially on `df -h`, AWK, pipe operator, shebang and the difference between total, used and available space.
