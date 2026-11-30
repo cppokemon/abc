@@ -1,0 +1,172 @@
+```cpp
+#include <iostream>
+using namespace std;
+
+int main()
+{
+    int n, f, pages[50], frame[10];
+    int faults = 0, choice;
+
+    cout << "Enter number of pages: ";
+    cin >> n;
+
+    cout << "Enter page reference string:\n";
+    for (int i = 0; i < n; i++)
+        cin >> pages[i];
+
+    cout << "Enter number of frames: ";
+    cin >> f;
+
+    cout << "\n1. FIFO\n2. LRU\n3. Optimal\n";
+    cout << "Enter choice: ";
+    cin >> choice;
+
+    for (int i = 0; i < f; i++)
+        frame[i] = -1;
+
+    int time[10] = {0};
+    int counter = 0, k = 0;
+
+    for (int i = 0; i < n; i++)
+    {
+        int found = -1, pos = -1;
+
+        for (int j = 0; j < f; j++)
+            if (frame[j] == pages[i])
+                found = j;
+
+        if (found == -1)
+        {
+            faults++;
+
+            for (int j = 0; j < f; j++)
+                if (frame[j] == -1)
+                {
+                    pos = j;
+                    break;
+                }
+
+            if (pos == -1)
+            {
+                if (choice == 1)
+                {
+                    pos = k;
+                    k = (k + 1) % f;
+                }
+                else if (choice == 2)
+                {
+                    pos = 0;
+
+                    for (int j = 1; j < f; j++)
+                        if (time[j] < time[pos])
+                            pos = j;
+                }
+                else if (choice == 3)
+                {
+                    int farthest = -1;
+
+                    for (int j = 0; j < f; j++)
+                    {
+                        int next = n + 1;
+
+                        for (int x = i + 1; x < n; x++)
+                            if (frame[j] == pages[x])
+                            {
+                                next = x;
+                                break;
+                            }
+
+                        if (next > farthest)
+                        {
+                            farthest = next;
+                            pos = j;
+                        }
+                    }
+                }
+            }
+
+            frame[pos] = pages[i];
+        }
+
+        time[found == -1 ? pos : found] = ++counter;
+
+        cout << "\nPage " << pages[i] << " : ";
+
+        for (int j = 0; j < f; j++)
+        {
+            if (frame[j] == -1)
+                cout << "- ";
+            else
+                cout << frame[j] << " ";
+        }
+    }
+
+    cout << "\n\nTotal Page Faults = " << faults;
+
+    return 0;
+}
+
+```
+
+---
+
+## Theory for Exam Paper
+
+### Aim
+
+To implement a C++ program that simulates page replacement using FIFO, LRU, and Optimal algorithms for a given page reference string and frame count, and counts total page faults.
+
+### Concepts Involved
+
+* **Paging and Page Frames**: Logical/virtual memory is divided into fixed-size pages, while physical memory (RAM) is divided into equal-sized page frames so pages can be placed into available frames.
+* **Page Fault**: A page fault occurs when a process references a page that is not currently loaded into any frame in physical memory (`found == -1`), requiring the page to be brought into a frame and incrementing the fault count.
+* **FIFO (First-In, First-Out)**: Replaces the page that entered memory earliest, tracked cyclically in this code using pointer `k` (`(k + 1) % f`).
+* **LRU (Least Recently Used)**: Replaces the page that has not been accessed for the longest time in the past, tracked using a monotonically increasing `counter` stored in `time[j]` on every hit or load.
+* **Optimal Page Replacement**: Looks ahead in the remaining reference string (`i + 1` to `n - 1`) and replaces the frame whose page will not be referenced for the longest time in the future (or never again).
+
+### Algorithm
+
+1. Start the program and read the number of pages `n`, the page reference string `pages[0 ... n-1]`, the number of frames `f`, and the algorithm `choice` (`1` for FIFO, `2` for LRU, `3` for Optimal).
+2. Initialize all `f` entries of `frame` to `-1` (empty), `time` entries to `0`, `counter = 0`, `k = 0`, and `faults = 0`.
+3. For each page reference `pages[i]` from `i = 0` to `n - 1`:
+* Search `frame[0 ... f-1]` to check whether `pages[i]` is already present (`found`).
+* If `pages[i]` is not found (`found == -1`):
+* Increment `faults`.
+* Check for an empty frame (`frame[j] == -1`); if found, set `pos = j`.
+* If no frame is empty (`pos == -1`), pick the victim frame index `pos` according to `choice`:
+* **FIFO (`choice == 1`)**: Select `pos = k` and update `k = (k + 1) % f`.
+* **LRU (`choice == 2`)**: Find the frame index `pos` with the smallest `time[j]` value.
+* **Optimal (`choice == 3`)**: For each frame `j`, find the next occurrence index `next` of `frame[j]` after index `i` (defaulting to `n + 1` if not used again), and select the frame with the largest `next` (`farthest`).
+
+
+* Store `pages[i]` at `frame[pos]`.
+
+
+* Update `time` for the accessed/loaded frame (`pos` on a fault, `found` on a hit) using `++counter`.
+* Print the current contents of all frames for `pages[i]`.
+
+
+4. After processing all pages, print the `Total Page Faults` and exit.
+
+### Applications
+
+* **Virtual Memory Management in Operating Systems**: Managing limited physical RAM frames across active processes and page requests.
+* **Cache Replacement Policies**: Applying recency, queue order, or lookahead/workload modeling to buffer caches, disk blocks, and memory pages.
+* **OS Lab and Workload Benchmarking**: Comparing page fault behavior across FIFO, LRU, and Optimal on sample reference strings.
+* **Memory Footprint Tuning**: Observing how frame allocation size affects fault frequency in memory-constrained systems.
+
+### Advantages
+
+* **Direct Side-by-Side Policy Selection**: Supports FIFO, LRU, and Optimal within a single interactive program for easy comparison on the same input.
+* **Step-by-Step Frame Visibility**: Prints frame states after every page reference, making it straightforward to trace how pages enter and get replaced.
+* **Optimal Benchmark Included**: Provides the theoretical minimum-fault reference (Optimal) alongside practical past-history (LRU) and order-based (FIFO) strategies.
+
+### Disadvantages
+
+* **Fixed Static Array Sizes**: Uses fixed arrays (`pages[50]`, `frame[10]`, `time[10]`), which limits inputs to those bounds unless resized.
+* **Optimal Requires Future Reference Knowledge**: Optimal replacement cannot be executed directly on unknown future accesses in real time and serves mainly as a benchmark.
+* **Linear Scan Overhead**: Searching frames and scanning future pages on every reference takes $O(n \cdot f)$ or $O(n^2)$ time in simple array implementations.
+
+### Conclusion
+
+This program demonstrates how frame allocation and page replacement policies—FIFO, LRU, and Optimal—handle page hits and page faults across a page reference sequence and determine the resulting total page fault count.
