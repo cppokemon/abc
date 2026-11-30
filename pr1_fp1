@@ -1,0 +1,38 @@
+#!/bin/bash
+
+echo "File and Directory Operations"
+
+mkdir myfolder
+echo "Directory created successfully"
+
+cd myfolder
+
+touch file1.txt
+echo "File created successfully"
+
+echo "Hello, Welcome to Operating System Practical" > file1.txt
+
+echo "File Content:"
+cat file1.txt
+
+echo "List of Files:"
+ls
+
+cp file1.txt file2.txt
+echo "File copied successfully"
+
+mv file2.txt renamed.txt
+echo "File renamed successfully"
+
+echo "Updated File List:"
+ls
+
+rm renamed.txt
+echo "File deleted successfully"
+
+cd ..
+
+rm -r myfolder
+echo "Directory deleted successfully"
+
+echo "All Operations Completed"
