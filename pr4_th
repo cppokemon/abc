@@ -1,0 +1,108 @@
+```cpp
+#include <iostream>
+#include <thread>
+#include <mutex>
+#include <condition_variable>
+#include <semaphore.h>
+using namespace std;
+
+int item = 0;
+bool ready = false;
+
+mutex m;
+condition_variable cv;
+sem_t s;
+
+void producer()
+{
+    sem_wait(&s);
+
+    {
+        lock_guard<mutex> lock(m);
+
+        item = 100;
+        cout << "Produced: " << item << endl;
+        ready = true;
+    }
+
+    sem_post(&s);
+    cv.notify_one();
+}
+
+void consumer()
+{
+    unique_lock<mutex> lock(m);
+
+    cv.wait(lock, [] { return ready; });
+
+    cout << "Consumed: " << item << endl;
+}
+
+int main()
+{
+    sem_init(&s, 0, 1);
+
+    thread t1(producer);
+    thread t2(consumer);
+
+    t1.join();
+    t2.join();
+
+    sem_destroy(&s);
+
+    return 0;
+}
+
+```
+
+---
+
+## Theory for Exam Paper
+
+### Aim
+
+To implement thread synchronization in C++ using a POSIX semaphore (`sem_t`), a mutex (`std::mutex`), and a condition variable (`std::condition_variable`) to coordinate a producer thread and a consumer thread safely.
+
+### Concepts Involved
+
+* **Multithreading and Shared Variables**: Two threads (`t1` running `producer` and `t2` running `consumer`) execute within the same process and share global variables `item` and `ready`. Proper synchronization avoids race conditions and ensures the consumer reads `item` only after it has been produced.
+* **Semaphore (`sem_t`, `sem_init`, `sem_wait`, `sem_post`, `sem_destroy`)**: A POSIX synchronization counter initialized here to `1` (`sem_init(&s, 0, 1)`), acting as a binary semaphore. `sem_wait(&s)` decrements/waits on the semaphore before production starts, `sem_post(&s)` increments/releases it afterward, and `sem_destroy(&s)` frees the semaphore at the end.
+* **Mutex (`std::mutex`, `std::lock_guard`, `std::unique_lock`)**: Provides mutual exclusion over shared state so only one thread modifies or checks shared variables inside the protected block at a time. `lock_guard` locks and unlocks automatically within its inner block, while `unique_lock` supports condition-variable waiting.
+* **Condition Variable (`std::condition_variable`, `cv.wait`, `cv.notify_one`)**: Allows the consumer thread to wait cleanly until `ready` becomes `true` instead of busy-waiting in a loop. Once `ready` is set and `cv.notify_one()` is called, the consumer wakes up, re-checks `ready`, and prints the consumed item.
+* **Thread Joining (`join()`)**: Calling `t1.join()` and `t2.join()` in `main()` ensures the main thread waits for both worker threads to finish before destroying the semaphore and exiting.
+
+### Algorithm
+
+1. Start the program and declare shared variables `item = 0` and `ready = false`, along with mutex `m`, condition variable `cv`, and POSIX semaphore `s`.
+2. In `main()`, initialize semaphore `s` with value `1` (`pshared = 0` for threads within the process), create threads `t1` for `producer` and `t2` for `consumer`, wait for both with `join()`, destroy `s` using `sem_destroy(&s)`, and exit.
+3. In `producer()`:
+* Call `sem_wait(&s)` to acquire the semaphore.
+* Acquire `lock_guard<mutex>` on `m`, set `item = 100`, print `"Produced: 100"`, and set `ready = true` before the guard releases `m`.
+* Call `sem_post(&s)` to release the semaphore and call `cv.notify_one()` to wake a waiting consumer.
+
+
+4. In `consumer()`:
+* Acquire `unique_lock<mutex>` on `m`.
+* Call `cv.wait(lock, [] { return ready; })` so the thread waits until `ready` is `true`.
+* Print `"Consumed: "` followed by `item`.
+
+
+
+### Applications
+
+* **Producer-Consumer Pipelines**: Coordinating data-generating threads with data-processing threads so consumers do not read uninitialized or stale items.
+* **Multithreaded Service Workers**: Synchronizing worker threads that wait for a signal or shared state update before acting on data.
+* **Resource-Guarded Concurrent Tasks**: Combining locking, signaling, and resource counters in systems or lab applications where multiple synchronization primitives are demonstrated together.
+* **Event-Driven Thread Coordination**: Avoiding CPU-wasting spin loops by letting waiting threads block until notified of a state change.
+
+### Advantages
+
+* **Prevents Premature Consumption**: Using `ready` with `cv.wait()` guarantees the consumer waits until `item` is produced before printing it.
+* **Avoids Busy Waiting**: The consumer sleeps until notified via `cv.notify_one()` instead of polling continuously.
+* **Clean Thread Lifecycle Management**: Using `join()` and `sem_destroy()` ensures threads finish and kernel/semaphore resources are cleaned up properly.
+
+### Disadvantages
+
+* **Redundant Primitives for a Simple Case**: Using a semaphore, a mutex, and a condition variable together for a single shared item adds extra complexity compared to using just a mutex and condition variable.
+* **Potential Deadlock Risk**: Incorrect ordering of locks or semaphores in larger programs can cause threads to wait indefinitely.
+* **Platform Specificity of `semaphore.h**`: `<semaphore.h>` is a POSIX/Unix-style header, so portability across non-POSIX environments may require adaptation.
