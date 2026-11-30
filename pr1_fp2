@@ -1,0 +1,44 @@
+#!/bin/bash
+
+TARGET_PATH="${1:-.}"
+NEW_OWNER="${2:-}"
+FILE_PERM="${3:-644}"
+DIR_PERM="${4:-755}"
+
+if [ ! -e "$TARGET_PATH" ]; then
+    echo "Path not found: $TARGET_PATH"
+    exit 1
+fi
+
+while IFS= read -r -d '' entry; do
+    owner_now=$(stat -c '%U' "$entry")
+    perm_now=$(stat -c '%a' "$entry")
+
+    echo "Inspecting: $entry | Current Owner: $owner_now | Current Mode: $perm_now"
+
+    if [ -n "$NEW_OWNER" ] && [ "$owner_now" != "$NEW_OWNER" ]; then
+        if chown "$NEW_OWNER" "$entry" 2>/dev/null; then
+            echo "  Owner updated to $NEW_OWNER"
+        else
+            echo "  Could not change owner to $NEW_OWNER"
+        fi
+    fi
+
+    if [ -f "$entry" ]; then
+        if [ "$perm_now" != "$FILE_PERM" ]; then
+            if chmod "$FILE_PERM" "$entry" 2>/dev/null; then
+                echo "  File permission set to $FILE_PERM"
+            else
+                echo "  Could not set file permission to $FILE_PERM"
+            fi
+        fi
+    elif [ -d "$entry" ]; then
+        if [ "$perm_now" != "$DIR_PERM" ]; then
+            if chmod "$DIR_PERM" "$entry" 2>/dev/null; then
+                echo "  Directory permission set to $DIR_PERM"
+            else
+                echo "  Could not set directory permission to $DIR_PERM"
+            fi
+        fi
+    fi
+done < <(find "$TARGET_PATH" -print0)
