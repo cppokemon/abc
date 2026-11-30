@@ -1,0 +1,59 @@
+#include <algorithm>
+#include <chrono>
+#include <iostream>
+#include <mutex>
+#include <thread>
+#include <vector>
+
+using namespace std;
+
+const int NUM_RESOURCES = 4;
+mutex resources[NUM_RESOURCES];
+mutex printMutex;
+
+void acquireOrderedResources(int processId, vector<int> requestedIds) {
+    sort(requestedIds.begin(), requestedIds.end());
+    requestedIds.erase(unique(requestedIds.begin(), requestedIds.end()), requestedIds.end());
+
+    {
+        lock_guard<mutex> outLock(printMutex);
+        cout << "Process P" << processId << " requesting resources in order:";
+        for (int id : requestedIds) {
+            cout << " R" << id;
+        }
+        cout << endl;
+    }
+
+    for (int id : requestedIds) {
+        resources[id].lock();
+        lock_guard<mutex> outLock(printMutex);
+        cout << "Process P" << processId << " acquired R" << id << endl;
+        this_thread::sleep_for(chrono::milliseconds(40));
+    }
+
+    {
+        lock_guard<mutex> outLock(printMutex);
+        cout << "Process P" << processId << " executing critical work..." << endl;
+    }
+    this_thread::sleep_for(chrono::milliseconds(100));
+
+    for (int i = static_cast<int>(requestedIds.size()) - 1; i >= 0; --i) {
+        int id = requestedIds[i];
+        resources[id].unlock();
+        lock_guard<mutex> outLock(printMutex);
+        cout << "Process P" << processId << " released R" << id << endl;
+    }
+}
+
+int main() {
+    thread p1(acquireOrderedResources, 1, vector<int>{3, 1, 0});
+    thread p2(acquireOrderedResources, 2, vector<int>{2, 0, 3});
+    thread p3(acquireOrderedResources, 3, vector<int>{1, 2, 3});
+
+    p1.join();
+    p2.join();
+    p3.join();
+
+    cout << "All processes completed safely without deadlock." << endl;
+    return 0;
+}
