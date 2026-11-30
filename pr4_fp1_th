@@ -1,0 +1,138 @@
+```cpp
+#include <condition_variable>
+#include <functional>
+#include <iostream>
+#include <mutex>
+#include <queue>
+#include <thread>
+#include <vector>
+
+using namespace std;
+
+class ThreadPool {
+public:
+    explicit ThreadPool(size_t threadCount) : stopPool(false) {
+        for (size_t i = 0; i < threadCount; ++i) {
+            workers.emplace_back([this]() {
+                while (true) {
+                    function<void()> task;
+
+                    {
+                        unique_lock<mutex> lock(queueMutex);
+                        taskCv.wait(lock, [this]() {
+                            return stopPool || !tasks.empty();
+                        });
+
+                        if (stopPool && tasks.empty()) {
+                            return;
+                        }
+
+                        task = move(tasks.front());
+                        tasks.pop();
+                    }
+
+                    task();
+                }
+            });
+        }
+    }
+
+    void enqueueTask(function<void()> task) {
+        {
+            lock_guard<mutex> lock(queueMutex);
+            if (stopPool) {
+                return;
+            }
+            tasks.push(move(task));
+        }
+        taskCv.notify_one();
+    }
+
+    ~ThreadPool() {
+        {
+            lock_guard<mutex> lock(queueMutex);
+            stopPool = true;
+        }
+        taskCv.notify_all();
+
+        for (thread& worker : workers) {
+            if (worker.joinable()) {
+                worker.join();
+            }
+        }
+    }
+
+private:
+    vector<thread> workers;
+    queue<function<void()>> tasks;
+    mutex queueMutex;
+    condition_variable taskCv;
+    bool stopPool;
+};
+
+int main() {
+    ThreadPool pool(3);
+    mutex printMutex;
+
+    for (int i = 1; i <= 8; ++i) {
+        pool.enqueueTask([i, &printMutex]() {
+            this_thread::sleep_for(chrono::milliseconds(150));
+            lock_guard<mutex> lock(printMutex);
+            cout << "Task " << i << " executed by thread "
+                 << this_thread::get_id() << endl;
+        });
+    }
+
+    this_thread::sleep_for(chrono::milliseconds(800));
+    return 0;
+}
+
+```
+
+---
+
+## Theory for Exam Paper
+
+### Aim
+
+To design and implement a thread pool manager in C++ that maintains a fixed set of worker threads to execute queued tasks concurrently using mutexes and condition variables for synchronization.
+
+### Concepts Involved
+
+* **Thread Pool**: A concurrency design pattern where a fixed number of worker threads are created once at startup and kept alive to execute incoming tasks from a shared queue, avoiding repeated thread creation and destruction overhead.
+* **Task Queue**: A shared queue holding callable tasks (`std::function<void()>`) submitted by the main thread or producers until a worker thread picks one up.
+* **Mutex (`std::mutex`, `std::lock_guard`, `std::unique_lock`)**: Ensures mutual exclusion so only one thread modifies `tasks` or `stopPool` at a time, preventing race conditions and data corruption.
+* **Condition Variable (`std::condition_variable`)**: Allows idle worker threads to sleep cleanly when the task queue is empty and wake up when a new task is enqueued (`notify_one()`) or when the pool shuts down (`notify_all()`).
+* **Graceful Shutdown and Thread Joining (`join()`)**: Setting a stop flag, waking all threads, and joining each worker thread ensures pending work is handled cleanly and no threads are left running when the pool is destroyed.
+
+### Algorithm
+
+1. Start the program and create a `ThreadPool` with a specified number of worker threads and `stopPool = false`.
+2. In the constructor, spawn `threadCount` worker threads; each worker loops continuously, locks `queueMutex`, and waits on `taskCv` until `stopPool` is true or `tasks` is non-empty.
+3. When woken up in a worker thread, if `stopPool` is true and `tasks` is empty, return from the thread; otherwise pop the front task, unlock `queueMutex`, and execute the task.
+4. In `enqueueTask()`, lock `queueMutex`, push the new task onto `tasks` if not stopping, unlock the mutex, and call `taskCv.notify_one()` to wake one waiting worker.
+5. In `main()`, submit multiple tasks to the pool and allow workers to execute them concurrently.
+6. In the destructor, lock `queueMutex`, set `stopPool = true`, call `taskCv.notify_all()`, and join every worker thread before exiting.
+
+### Applications
+
+* **Web and Network Servers**: Handling incoming client requests concurrently across a bounded pool of worker threads without spawning a new thread per connection.
+* **Background Job and Batch Processing**: Running image processing, file indexing, log analysis, or scheduled tasks in parallel.
+* **Parallel Computation and Simulations**: Distributing independent work items across CPU cores efficiently.
+* **Responsive Desktop and Middleware Applications**: Offloading slow operations from the main thread to background workers.
+
+### Advantages
+
+* **Lower Thread Creation Overhead**: Reusing existing threads avoids repeated allocation of thread stacks and kernel scheduling structures.
+* **Controlled Concurrency**: Limiting the number of active worker threads prevents thread explosion and excessive context-switching under heavy load.
+* **Efficient Waiting and Synchronization**: Condition variables and mutexes coordinate task handoff safely without busy-waiting loops.
+
+### Disadvantages
+
+* **Fixed Capacity Tuning**: Choosing too few worker threads can underutilize cores or delay tasks, while choosing too many can increase contention and context switches.
+* **Synchronization Complexity**: Incorrect locking or missing notifications can cause deadlocks, missed wakeups, or subtle race conditions.
+* **Unbounded Queue Risk**: If tasks arrive much faster than workers can process them and the queue has no limit, memory usage can grow large.
+
+### Conclusion
+
+The thread pool manager demonstrates how a reusable group of worker threads can execute tasks concurrently while relying on mutexes and condition variables to protect shared state and coordinate main-to-worker communication safely.
