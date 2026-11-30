@@ -1,0 +1,53 @@
+#include <iostream>
+#include <thread>
+#include <mutex>
+#include <condition_variable>
+#include <semaphore.h>
+using namespace std;
+
+int item = 0;
+bool ready = false;
+
+mutex m;
+condition_variable cv;
+sem_t s;
+
+void producer()
+{
+    sem_wait(&s);
+
+    {
+        lock_guard<mutex> lock(m);
+
+        item = 100;
+        cout << "Produced: " << item << endl;
+        ready = true;
+    }
+
+    sem_post(&s);
+    cv.notify_one();
+}
+
+void consumer()
+{
+    unique_lock<mutex> lock(m);
+
+    cv.wait(lock, [] { return ready; });
+
+    cout << "Consumed: " << item << endl;
+}
+
+int main()
+{
+    sem_init(&s, 0, 1);
+
+    thread t1(producer);
+    thread t2(consumer);
+
+    t1.join();
+    t2.join();
+
+    sem_destroy(&s);
+
+    return 0;
+}
