@@ -1,0 +1,120 @@
+#include <iostream>
+using namespace std;
+
+int main()
+{
+    int m, n;
+    int blockSize[20], processSize[20];
+    int allocation[20];
+    int choice;
+
+    cout << "Enter number of memory blocks: ";
+    cin >> m;
+
+    cout << "Enter size of each memory block:\n";
+    for (int i = 0; i < m; i++)
+    {
+        cout << "Block " << i + 1 << ": ";
+        cin >> blockSize[i];
+    }
+
+    cout << "\nEnter number of processes: ";
+    cin >> n;
+
+    cout << "Enter memory required by each process:\n";
+    for (int i = 0; i < n; i++)
+    {
+        cout << "Process " << i + 1 << ": ";
+        cin >> processSize[i];
+    }
+
+    cout << "\n1. Best Fit\n2. Worst Fit\n3. First Fit\n";
+    cout << "Enter choice: ";
+    cin >> choice;
+
+    int remBlock[20];
+    for (int i = 0; i < m; i++)
+        remBlock[i] = blockSize[i];
+
+    for (int i = 0; i < n; i++)
+        allocation[i] = -1;
+
+    if (choice == 1)
+    {
+        for (int i = 0; i < n; i++)
+        {
+            int bestIdx = -1;
+            for (int j = 0; j < m; j++)
+            {
+                if (remBlock[j] >= processSize[i])
+                {
+                    if (bestIdx == -1 || remBlock[j] < remBlock[bestIdx])
+                        bestIdx = j;
+                }
+            }
+
+            if (bestIdx != -1)
+            {
+                allocation[i] = bestIdx;
+                remBlock[bestIdx] -= processSize[i];
+            }
+        }
+        cout << "\nBest Fit Allocation";
+    }
+    else if (choice == 2)
+    {
+        for (int i = 0; i < n; i++)
+        {
+            int worstIdx = -1;
+            for (int j = 0; j < m; j++)
+            {
+                if (remBlock[j] >= processSize[i])
+                {
+                    if (worstIdx == -1 || remBlock[j] > remBlock[worstIdx])
+                        worstIdx = j;
+                }
+            }
+
+            if (worstIdx != -1)
+            {
+                allocation[i] = worstIdx;
+                remBlock[worstIdx] -= processSize[i];
+            }
+        }
+        cout << "\nWorst Fit Allocation";
+    }
+    else if (choice == 3)
+    {
+        for (int i = 0; i < n; i++)
+        {
+            for (int j = 0; j < m; j++)
+            {
+                if (remBlock[j] >= processSize[i])
+                {
+                    allocation[i] = j;
+                    remBlock[j] -= processSize[i];
+                    break;
+                }
+            }
+        }
+        cout << "\nFirst Fit Allocation";
+    }
+    else
+    {
+        cout << "Invalid choice";
+        return 0;
+    }
+
+    cout << "\n\nProcess No.\tProcess Size\tBlock No.\tRemaining Block Size";
+    for (int i = 0; i < n; i++)
+    {
+        cout << "\nP" << i + 1 << "\t\t" << processSize[i] << "\t\t";
+        if (allocation[i] != -1)
+            cout << "B" << allocation[i] + 1 << "\t\t" << remBlock[allocation[i]];
+        else
+            cout << "Not Allocated\t-";
+    }
+
+    cout << "\n";
+    return 0;
+}
