@@ -1,0 +1,58 @@
+Practical No. 01 — 6 Hours
+Write a shell script to display disk space usage of the file system, including total space, used space, available space, and usage percentage.
+
+Further Practice:
+
+Write a shell script that implements various file and directory related commands.
+
+Write a shell script that checks and sets file system permissions for files and directories based on specified criteria, such as ownership and read/write/execute permissions.
+
+Practical No. 02 — 4 Hours
+Develop a program to demonstrate process creation, termination, and communication using PIPE as an IPC (Interprocess Communication) mechanism.
+
+Further Practice:
+
+Implement Interprocess Communication using Shared Memory.
+
+Implement Interprocess Communication using Message Passing.
+
+Practical No. 03 — 4 Hours
+Implement a simple process scheduler using scheduling algorithms such as FCFS (First-Come, First-Served), SJF (Shortest Job First), and RR (Round Robin).
+
+Further Practice:
+
+Implement a simple process scheduler using non-preemptive scheduling algorithms like SJF (Shortest Job First) and Priority scheduling algorithm.
+
+Implement a simple process scheduler using preemptive Priority scheduling algorithm.
+
+Practical No. 04 — 4 Hours
+Implement synchronization mechanisms such as semaphores, mutexes, and condition variables to solve synchronization problems for any suitable multithreaded application.
+
+Further Practice:
+
+Develop a thread pool manager that maintains a pool of worker threads for executing tasks concurrently. Use semaphores or mutexes to manage thread creation, task assignment, and synchronization between the main thread and worker threads.
+
+Practical No. 05 — 4 Hours
+In a real computer system, neither the resources available nor the demands of processes for resources are consistent over long periods (months). Resources break or are replaced, new processes come and go, and new resources are bought and added to the system. If deadlock is controlled by the banker’s algorithm, which of the following changes can be made safely (without introducing the possibility of deadlock), and under what circumstances?
+
+a. Increase Available (new resources added).
+
+b. Decrease Available (resource permanently removed from system).
+
+Further Practice:
+
+Design and implement a deadlock prevention scheme that imposes resource ordering to ensure that the system never enters a deadlock state.
+
+Practical No. 06 — 2 Hours
+Implement a virtual memory system with features like demand paging, page replacement algorithms (e.g., FIFO, LRU, Optimal), and handling page faults.
+
+Further Practice:
+
+Implement Best Fit, First Fit / Worst Fit memory allocation algorithms (note: original text had a duplicate "worst fit" entry).
+
+Practical No. 07 — 6 Hours
+Design and implement a simple file system with basic operations like file creation, deletion, reading, and writing using data structures like inodes and file allocation tables.
+
+Further Practice:
+
+Implement Role-Based Access Control (RBAC) concepts in an operating system.
