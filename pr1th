@@ -324,3 +324,35 @@ Column numbers
 Adds execution permission
 
 **My advice:** Since you are starting from zero, first understand the theory and the meaning of each command. Then practise writing the algorithm and program without looking. For the viva, focus especially on `df -h`, AWK, pipe operator, shebang and the difference between total, used and available space.
+
+Step 1: Open Terminal in Fedora
+Press Ctrl + Alt + T.
+Step 2: Check whether GCC/G++ is installed
+Run:
+g++ --version
+
+
+If it is not installed, install the development tools:
+sudo dnf group install "Development Tools"
+
+
+Step 3: Create a C++ file
+Open the terminal and type:
+nano pr2.cpp
+
+
+Paste your complete code into the editor.
+Step 4: Save the file
+In Nano:
+1. Press Ctrl + O to save.
+2. Press Enter to confirm the filename.
+3. Press Ctrl + X to exit.
+Step 5: Compile the program
+Execute:
+g++ pr2.cpp -o pr2
+
+
+If there are no errors, your program is compiled successfully.
+Step 6: Run the program
+Execute:
+./pr2
