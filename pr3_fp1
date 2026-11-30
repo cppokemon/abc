@@ -1,0 +1,100 @@
+#include <iostream>
+using namespace std;
+
+int main()
+{
+    int n, bt[20], prio[20], wt[20], tat[20], p[20], done[20];
+    int choice;
+
+    cout << "Enter number of processes: ";
+    cin >> n;
+
+    for (int i = 0; i < n; i++)
+    {
+        p[i] = i + 1;
+        done[i] = 0;
+        cout << "Enter burst time of P" << i + 1 << ": ";
+        cin >> bt[i];
+        cout << "Enter priority of P" << i + 1 << " (lower number = higher priority): ";
+        cin >> prio[i];
+    }
+
+    cout << "\n1. Non-Preemptive SJF";
+    cout << "\n2. Non-Preemptive Priority Scheduling";
+    cout << "\nEnter choice: ";
+    cin >> choice;
+
+    int time = 0;
+
+    if (choice == 1)
+    {
+        for (int completed = 0; completed < n; completed++)
+        {
+            int idx = -1;
+            int minBt = 1e9;
+
+            for (int i = 0; i < n; i++)
+            {
+                if (!done[i] && bt[i] < minBt)
+                {
+                    minBt = bt[i];
+                    idx = i;
+                }
+            }
+
+            wt[idx] = time;
+            tat[idx] = wt[idx] + bt[idx];
+            time += bt[idx];
+            done[idx] = 1;
+        }
+
+        cout << "\nNon-Preemptive SJF Scheduling";
+    }
+    else if (choice == 2)
+    {
+        for (int completed = 0; completed < n; completed++)
+        {
+            int idx = -1;
+            int bestPrio = 1e9;
+
+            for (int i = 0; i < n; i++)
+            {
+                if (!done[i] && prio[i] < bestPrio)
+                {
+                    bestPrio = prio[i];
+                    idx = i;
+                }
+            }
+
+            wt[idx] = time;
+            tat[idx] = wt[idx] + bt[idx];
+            time += bt[idx];
+            done[idx] = 1;
+        }
+
+        cout << "\nNon-Preemptive Priority Scheduling";
+    }
+    else
+    {
+        cout << "Invalid Choice";
+        return 0;
+    }
+
+    cout << "\n\nProcess\tBurst Time\tPriority\tWaiting Time\tTurnaround Time";
+
+    float avgWT = 0, avgTAT = 0;
+
+    for (int i = 0; i < n; i++)
+    {
+        cout << "\nP" << p[i] << "\t" << bt[i] << "\t\t" << prio[i]
+             << "\t\t" << wt[i] << "\t\t" << tat[i];
+
+        avgWT += wt[i];
+        avgTAT += tat[i];
+    }
+
+    cout << "\n\nAverage Waiting Time: " << avgWT / n;
+    cout << "\nAverage Turnaround Time: " << avgTAT / n;
+
+    return 0;
+}
