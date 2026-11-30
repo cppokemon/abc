@@ -1,0 +1,93 @@
+```cpp
+#include <iostream>
+#include <sys/wait.h>
+#include <unistd.h>
+
+using namespace std;
+
+int main() {
+    int fd[2];
+    char msg[] = "Hello from Parent";
+
+    pipe(fd);
+
+    int pid = fork();
+
+    if (pid == 0) {
+        close(fd[1]);
+
+        char buffer[100];
+        read(fd[0], buffer, sizeof(buffer));
+
+        cout << "Child received: " << buffer << endl;
+
+        close(fd[0]);
+    } else {
+        close(fd[0]);
+
+        write(fd[1], msg, sizeof(msg));
+
+        close(fd[1]);
+
+        wait(NULL);
+
+        cout << "Parent process terminated." << endl;
+    }
+
+    return 0;
+}
+
+```
+
+---
+
+## Theory for Exam Paper
+
+### Aim
+
+To write a C++ program that demonstrates process creation, process termination, and interprocess communication between a parent process and a child process using a pipe.
+
+### Concepts Involved
+
+* **Pipe (`pipe(fd)`)**: Creates a unidirectional communication channel in the kernel using two file descriptors: `fd[0]` for reading and `fd[1]` for writing. Data written to `fd[1]` can be read from `fd[0]`.
+* **Process Creation (`fork()`)**: Creates a new child process by duplicating the calling parent process. In the child process, `fork()` returns `0`; in the parent process, it returns the child's process ID (PID).
+* **File Descriptor Management (`close()`, `read()`, `write()`)**: After `fork()`, both processes inherit copies of `fd[0]` and `fd[1]`. Closing the unused descriptor in each process keeps communication clean and ensures end-of-file is detected properly when the writing end closes. `write()` sends bytes into the pipe and `read()` receives them into a buffer.
+* **Process Termination and Synchronization (`wait(NULL)`)**: When the child finishes and exits, `wait(NULL)` in the parent blocks until the child terminates and cleans up its exit status so it does not linger as a zombie process.
+
+### Algorithm
+
+1. Start the program and declare an integer array `fd[2]` for the pipe descriptors and a character array `msg` containing the message to send.
+2. Call `pipe(fd)` to initialize the read end `fd[0]` and write end `fd[1]`.
+3. Call `fork()` and store the returned process ID in `pid`.
+4. If `pid == 0` (child process):
+* Close the unused write descriptor `fd[1]`.
+* Read the message from `fd[0]` into `buffer`.
+* Print the received message and close `fd[0]`.
+
+
+5. Else (parent process):
+* Close the unused read descriptor `fd[0]`.
+* Write `msg` to `fd[1]` and close `fd[1]`.
+* Call `wait(NULL)` to wait for the child process to finish.
+* Print the completion message and exit.
+
+
+
+### Applications
+
+* **Parent-Child Data Passing**: Sending initialization parameters, small text payloads, or control signals from a parent process to a spawned child process.
+* **Shell Command Chaining**: Connecting standard output of one program to the standard input of another in Unix/Linux pipelines.
+* **Worker Output Collection**: Allowing a child process to send processed results back to a coordinating parent process.
+* **OS Lab and System Utilities**: Building lightweight cooperating processes where shared memory or complex IPC is unnecessary.
+
+### Advantages
+
+* **Straightforward POSIX Interface**: Uses standard `pipe()`, `fork()`, `read()`, `write()`, and `wait()` calls available on Unix-like systems.
+* **Built-In Flow Control**: `read()` waits when no data is available yet on an open pipe, naturally coordinating the reader with the writer.
+* **Prevents Zombie Processes**: Calling `wait(NULL)` in the parent ensures the child process is properly reaped after termination.
+
+### Disadvantages
+
+* **One-Way Channel**: A single `fd[2]` pipe only supports one direction of flow at a time; bidirectional communication requires two pipes.
+* **Requires Related Processes**: Anonymous pipes created before `fork()` work between a parent and its descendants rather than unrelated processes.
+* **Basic Error Handling Needed**: In production code, return values of `pipe()`, `fork()`, `read()`, and `write()` should also be checked for errors.
