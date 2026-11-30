@@ -1,0 +1,137 @@
+```cpp
+#include <iostream>
+using namespace std;
+
+int main()
+{
+    int n, m;
+    int alloc[10][10], max[10][10], need[10][10];
+    int avail[10], work[10], finish[10] = {0};
+
+    cout << "Enter number of processes and resources: ";
+    cin >> n >> m;
+
+    cout << "Enter Allocation Matrix:\n";
+    for (int i = 0; i < n; i++)
+        for (int j = 0; j < m; j++)
+            cin >> alloc[i][j];
+
+    cout << "Enter Maximum Matrix:\n";
+    for (int i = 0; i < n; i++)
+        for (int j = 0; j < m; j++)
+            cin >> max[i][j];
+
+    cout << "Enter Available Resources:\n";
+    for (int j = 0; j < m; j++)
+        cin >> avail[j];
+
+    for (int i = 0; i < n; i++)
+        for (int j = 0; j < m; j++)
+            need[i][j] = max[i][j] - alloc[i][j];
+
+    for (int j = 0; j < m; j++)
+        work[j] = avail[j];
+
+    int count = 0;
+
+    while (count < n)
+    {
+        int found = 0;
+
+        for (int i = 0; i < n; i++)
+        {
+            if (finish[i] == 0)
+            {
+                int j;
+                for (j = 0; j < m; j++)
+                    if (need[i][j] > work[j])
+                        break;
+
+                if (j == m)
+                {
+                    for (int k = 0; k < m; k++)
+                        work[k] += alloc[i][k];
+
+                    finish[i] = 1;
+                    count++;
+                    found = 1;
+                }
+            }
+        }
+
+        if (found == 0)
+            break;
+    }
+
+    if (count == n)
+        cout << "\nSystem is in SAFE state.";
+    else
+        cout << "\nSystem is in UNSAFE state.";
+
+    return 0;
+}
+
+```
+
+---
+
+## Theory for Exam Paper
+
+### Aim
+
+To implement Banker's algorithm in C++ to check whether a system with multiple processes and resource types is in a safe state or an unsafe state.
+
+### Concepts Involved
+
+* **Deadlock Avoidance**: A strategy in which the operating system dynamically examines resource-allocation states to ensure the system never enters a state where processes wait indefinitely on one another.
+* **Banker's Algorithm**: A resource-allocation and safety-checking algorithm modeled after a banker lending cash while keeping enough reserves to satisfy every customer's maximum claim if needed.
+* **Key Matrices and Vectors**:
+* **Allocation (`alloc[i][j]`)**: Number of instances of resource type `j` currently held by process `i`.
+* **Maximum (`max[i][j]`)**: Maximum number of instances of resource type `j` that process `i` may ever request.
+* **Need (`need[i][j]`)**: Remaining instances of resource type `j` process `i` may still need to finish, calculated as $\text{Need}[i][j] = \text{Max}[i][j] - \text{Allocation}[i][j]$.
+* **Available (`avail[j]`)**: Number of currently unallocated instances of resource type `j`.
+* **Work and Finish**: Working copy of available resources (`work`) and completion flags (`finish`) used during the safety check.
+
+
+* **Safe State vs. Unsafe State**: A state is **safe** if there exists at least one execution sequence where every process can obtain its remaining needs and complete. An **unsafe state** means no such safe sequence is guaranteed.
+
+### Algorithm
+
+1. Start the program and read the number of processes `n` and number of resource types `m`.
+2. Read the `alloc` matrix (`n x m`), the `max` matrix (`n x m`), and the `avail` vector (`m`).
+3. Compute the `need` matrix for every process `i` and resource `j` using `need[i][j] = max[i][j] - alloc[i][j]`.
+4. Copy `avail` into `work`, set all `finish[i] = 0`, and initialize `count = 0`.
+5. Repeat while `count < n`:
+* Set `found = 0`.
+* For each process `i` from `0` to `n - 1` where `finish[i] == 0`:
+* Check if `need[i][j] <= work[j]` for all resource types `j`.
+* If satisfied, add `alloc[i][k]` to `work[k]` for each resource `k`, set `finish[i] = 1`, increment `count`, and set `found = 1`.
+
+
+* If `found == 0` during a full pass, break out of the loop because no remaining process can proceed safely.
+
+
+6. If `count == n`, print that the system is in a **SAFE state**; otherwise print that it is in an **UNSAFE state**.
+
+### Applications
+
+* **Multi-Resource Operating Systems**: Checking resource allocation safety when processes compete for CPU cores, memory blocks, I/O devices, or locks.
+* **Database Transaction and Resource Managers**: Avoiding deadlocks when transactions request multiple data items or locks over time.
+* **Cluster and Cloud Capacity Planning**: Verifying whether allocated and reserved compute/storage quotas leave enough free capacity for active jobs to complete.
+* **Operating System Lab Verification**: Testing safe and unsafe resource matrices to understand how deadlock avoidance works in practice.
+
+### Advantages
+
+* **Prevents Deadlock Before It Happens**: Avoids entering unsafe allocations that could lead to circular waiting and deadlock.
+* **Exact Mathematical Check**: Uses `Allocation`, `Maximum`, `Need`, and `Available` systematically rather than relying on trial and error.
+* **Supports Multiple Resource Types**: Handles multi-dimensional resource vectors (`m` resource types across `n` processes) cleanly.
+
+### Disadvantages
+
+* **Requires Known Maximum Needs**: Processes must declare their maximum resource requirements in advance, which is not always known in dynamic real-world workloads.
+* **Fixed Number of Processes and Resources**: Assumes a fixed set of processes and resource counts during the check rather than frequent arbitrary arrivals/departures.
+* **Conservative Resource Utilization**: Can reject or delay requests even when deadlock would not necessarily occur, reducing concurrency slightly.
+
+### Conclusion
+
+Banker's safety algorithm checks whether remaining process needs can be satisfied sequentially from available and releasable resources, allowing the operating system to distinguish between a safe state and an unsafe state before deadlock occurs.
