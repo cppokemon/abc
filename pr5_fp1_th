@@ -1,0 +1,115 @@
+```cpp
+#include <algorithm>
+#include <chrono>
+#include <iostream>
+#include <mutex>
+#include <thread>
+#include <vector>
+
+using namespace std;
+
+const int NUM_RESOURCES = 4;
+mutex resources[NUM_RESOURCES];
+mutex printMutex;
+
+void acquireOrderedResources(int processId, vector<int> requestedIds) {
+    sort(requestedIds.begin(), requestedIds.end());
+    requestedIds.erase(unique(requestedIds.begin(), requestedIds.end()), requestedIds.end());
+
+    {
+        lock_guard<mutex> outLock(printMutex);
+        cout << "Process P" << processId << " requesting resources in order:";
+        for (int id : requestedIds) {
+            cout << " R" << id;
+        }
+        cout << endl;
+    }
+
+    for (int id : requestedIds) {
+        resources[id].lock();
+        lock_guard<mutex> outLock(printMutex);
+        cout << "Process P" << processId << " acquired R" << id << endl;
+        this_thread::sleep_for(chrono::milliseconds(40));
+    }
+
+    {
+        lock_guard<mutex> outLock(printMutex);
+        cout << "Process P" << processId << " executing critical work..." << endl;
+    }
+    this_thread::sleep_for(chrono::milliseconds(100));
+
+    for (int i = static_cast<int>(requestedIds.size()) - 1; i >= 0; --i) {
+        int id = requestedIds[i];
+        resources[id].unlock();
+        lock_guard<mutex> outLock(printMutex);
+        cout << "Process P" << processId << " released R" << id << endl;
+    }
+}
+
+int main() {
+    thread p1(acquireOrderedResources, 1, vector<int>{3, 1, 0});
+    thread p2(acquireOrderedResources, 2, vector<int>{2, 0, 3});
+    thread p3(acquireOrderedResources, 3, vector<int>{1, 2, 3});
+
+    p1.join();
+    p2.join();
+    p3.join();
+
+    cout << "All processes completed safely without deadlock." << endl;
+    return 0;
+}
+
+```
+
+---
+
+## Theory for Exam Paper
+
+### Aim
+
+To design and implement a deadlock prevention scheme in C++ using strict resource ordering so that circular wait cannot occur and the system never enters a deadlock state.
+
+### Concepts Involved
+
+* **Deadlock Prevention**: A proactive strategy that ensures at least one of the four necessary conditions for deadlock (**Mutual Exclusion**, **Hold and Wait**, **No Preemption**, **Circular Wait**) can never hold in the system.
+* **Coffman's Four Conditions**: Deadlock can occur only when all four conditions hold simultaneously:
+1. **Mutual Exclusion**: At least one resource is held in a non-shareable mode.
+2. **Hold and Wait**: A process holds at least one resource while waiting to acquire additional resources held by other processes.
+3. **No Preemption**: Resources cannot be forcibly taken away from a process; they are released only voluntarily.
+4. **Circular Wait**: A closed chain of processes $\{P_0, P_1, \dots, P_k\}$ exists such that $P_0$ waits for a resource held by $P_1$, $P_1$ waits for $P_2$, and $P_k$ waits for $P_0$.
+
+
+* **Resource Ordering (Hierarchical Allocation)**: Each resource type $R_i$ is assigned a unique global integer rank $F(R_i)$. Every process must request resources strictly in increasing order of their assigned numbers ($F(R_a) < F(R_b) < \dots$). Even if a process initially needs resources in arbitrary order (such as `{3, 1, 0}`), sorting them into ascending order (`R0 -> R1 -> R3`) before locking breaks any possibility of a cyclic dependency.
+* **Proof Why Circular Wait Cannot Occur**: Suppose a cycle $P_0 \to P_1 \to \dots \to P_k \to P_0$ existed where $P_i$ holds $R_i$ and waits for $R_{(i+1)\bmod(k+1)}$. Under strict ascending ordering, $F(R_0) < F(R_1) < \dots < F(R_k) < F(R_0)$, which implies $F(R_0) < F(R_0)$—a mathematical contradiction.
+
+### Algorithm
+
+1. Assign unique ascending numeric IDs (`0` to `NUM_RESOURCES - 1`) to all shared mutex resources `resources[0 ... NUM_RESOURCES - 1]`.
+2. When a process/thread requires a set of resources (`requestedIds`), sort `requestedIds` in ascending numerical order and remove duplicate IDs.
+3. Iterate through the sorted resource IDs from smallest to largest and lock each `resources[id]` sequentially.
+4. Once all required resources are acquired, execute the critical section work safely.
+5. Release all acquired resources in reverse order of acquisition (`unlock()`).
+6. Spawn multiple concurrent threads requesting overlapping resources in different initial orders, join all threads in `main()`, and verify deadlock-free completion.
+
+### Applications
+
+* **Database Lock Managers**: Acquiring row, page, or table locks in a canonical primary-key or object-ID order to prevent transaction deadlocks.
+* **Operating System Kernel Subsystems**: Enforcing strict lock hierarchy rules across filesystem, memory-management, and device-driver mutexes.
+* **Dining Philosophers and Shared Hardware Arbitration**: Numbering shared forks, buses, or peripheral channels so threads always acquire the lower-numbered resource first.
+* **Multithreaded Financial and Inventory Systems**: Locking account or item records sorted by account ID during transfers or multi-item updates.
+
+### Advantages
+
+* **Mathematically Guarantees No Circular Wait**: Eliminates deadlock permanently without needing runtime cycle detection or rollback logic.
+* **Low Runtime Overhead**: Sorting a small list of resource IDs before locking avoids expensive graph traversal or Banker's safety matrix checks on every request.
+* **Simple and Deterministic**: Easy to verify during code reviews and static checks when resource IDs are well-defined.
+
+### Disadvantages
+
+* **Requires Upfront Knowledge of Needed Resources**: A process must know all resources it needs—or release higher-numbered resources before requesting a lower-numbered one—which can be awkward in dynamic workflows.
+* **Reduced Concurrency / Early Acquisition**: A process may have to acquire a low-numbered resource earlier than actually needed just to obey rank order, holding it longer than necessary.
+* **Rigid Numbering Maintenance**: Adding new dynamic resource types in large systems requires careful hierarchy design so numbering rules stay consistent.
+
+### Conclusion
+
+Imposing a strict ascending resource acquisition order breaks the circular wait condition, guaranteeing deadlock-free execution across concurrent threads requesting overlapping shared resources.
