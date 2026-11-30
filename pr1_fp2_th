@@ -1,0 +1,108 @@
+```bash
+#!/bin/bash
+
+TARGET_PATH="${1:-.}"
+NEW_OWNER="${2:-}"
+FILE_PERM="${3:-644}"
+DIR_PERM="${4:-755}"
+
+if [ ! -e "$TARGET_PATH" ]; then
+    echo "Path not found: $TARGET_PATH"
+    exit 1
+fi
+
+while IFS= read -r -d '' entry; do
+    owner_now=$(stat -c '%U' "$entry")
+    perm_now=$(stat -c '%a' "$entry")
+
+    echo "Inspecting: $entry | Current Owner: $owner_now | Current Mode: $perm_now"
+
+    if [ -n "$NEW_OWNER" ] && [ "$owner_now" != "$NEW_OWNER" ]; then
+        if chown "$NEW_OWNER" "$entry" 2>/dev/null; then
+            echo "  Owner updated to $NEW_OWNER"
+        else
+            echo "  Could not change owner to $NEW_OWNER"
+        fi
+    fi
+
+    if [ -f "$entry" ]; then
+        if [ "$perm_now" != "$FILE_PERM" ]; then
+            if chmod "$FILE_PERM" "$entry" 2>/dev/null; then
+                echo "  File permission set to $FILE_PERM"
+            else
+                echo "  Could not set file permission to $FILE_PERM"
+            fi
+        fi
+    elif [ -d "$entry" ]; then
+        if [ "$perm_now" != "$DIR_PERM" ]; then
+            if chmod "$DIR_PERM" "$entry" 2>/dev/null; then
+                echo "  Directory permission set to $DIR_PERM"
+            else
+                echo "  Could not set directory permission to $DIR_PERM"
+            fi
+        fi
+    fi
+done < <(find "$TARGET_PATH" -print0)
+
+```
+
+---
+
+## Theory for Exam Paper
+
+### Aim
+
+To develop a shell script that checks and updates ownership and read, write, and execute permissions for files and directories according to specified criteria.
+
+### Concepts Involved
+
+* **Access Control in File Systems**: Multi-user operating systems restrict access to stored data so unauthorized users cannot read sensitive files or alter system directories. Every entry has three permission scopes: **Owner (User)**, **Group**, and **Others**.
+* **Read, Write, and Execute Bits**:
+* **Read (`r`, value `4`)**: Allows viewing file contents or listing directory entries.
+* **Write (`w`, value `2`)**: Allows modifying file contents or adding/removing entries inside a directory.
+* **Execute (`x`, value `1`)**: Allows running an executable file/script or entering (`cd` into) a directory.
+
+
+* **Numeric (Octal) Mode**: Each scope's permissions are summed into one octal digit (`7` = `rwx`, `6` = `rw-`, `5` = `r-x`, `4` = `r--`, `0` = `---`). Common defaults are `644` for regular files and `755` for directories.
+* **Key Commands and Constructs**:
+* **`stat -c '%U'`** and **`stat -c '%a'`**: Read the current username and numeric permission mode of a file or directory.
+* **`chown`**: Changes ownership of a file or directory (typically requires `root` or `sudo` when reassigning to another user).
+* **`chmod`**: Updates permission bits on files or directories.
+* **`find ... -print0`** with **`while IFS= read -r -d ''`**: Walks nested directories and safely handles names with spaces or special characters.
+
+
+
+### Algorithm
+
+1. Start the script and read input parameters: target directory path (default `.`), optional target owner, target file permission mode (default `644`), and target directory permission mode (default `755`).
+2. Check if the target path exists; if it does not exist, print an error message and terminate.
+3. Traverse the target path and all nested entries recursively using `find` with null-terminated output.
+4. For each entry retrieved:
+* Fetch its current owner and numeric permission mode.
+* Display the entry path along with its current owner and mode.
+* If a target owner is specified and differs from the current owner, apply the new owner and report the result.
+* If the entry is a regular file and its mode differs from the target file mode, update its permission mode and report the result.
+* Else if the entry is a directory and its mode differs from the target directory mode, update its permission mode and report the result.
+
+
+5. Stop once all entries in the target hierarchy have been processed.
+
+### Applications
+
+* **Web and Application Deployments**: Setting standard permissions (`644` for static files, `755` for folders) and service-account ownership across application directories.
+* **Shared Project Directories**: Enforcing uniform read/write/execute rules across team workspaces and lab folders.
+* **Security Hardening and Audits**: Checking for overly permissive files (such as world-writable files) and restoring baseline permissions after file transfers or backups.
+* **Automated Provisioning**: Configuring directory trees and ownership during server setup or container build scripts.
+
+### Advantages
+
+* **Automation and Consistency**: Applies the exact same ownership and permission rules across large folder trees without manual repetitive commands.
+* **Time Savings**: Processes nested files and subdirectories in a single run instead of inspecting each entry manually.
+* **Safe Name Handling**: Using `-print0` and `read -d ''` avoids issues with spaces or special characters in filenames.
+* **Clear Feedback**: Prints what was checked and whether each ownership or permission update succeeded or failed.
+
+### Disadvantages
+
+* **Privilege Restrictions**: Changing file ownership (`chown`) to another user or modifying restricted system paths fails unless run with sufficient privileges (such as `sudo`).
+* **Risk of Over-Broad Changes**: Passing the wrong path or mode can unintentionally lock out users or break executable scripts if applied carelessly.
+* **Limited Granularity**: Basic `rwx` and `chown` rules handle standard owner/group/other access well, whereas complex fine-grained rules may require Access Control Lists (`setfacl`) or mandatory access controls.
