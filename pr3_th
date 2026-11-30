@@ -1,0 +1,195 @@
+```cpp
+#include <iostream>
+using namespace std;
+
+int main()
+{
+    int n, bt[20], wt[20], tat[20], p[20];
+    int choice, tq;
+
+    cout << "Enter number of processes: ";
+    cin >> n;
+
+    for (int i = 0; i < n; i++)
+    {
+        p[i] = i + 1;
+        cout << "Enter burst time of P" << i + 1 << ": ";
+        cin >> bt[i];
+    }
+
+    cout << "\n1. FCFS";
+    cout << "\n2. SJF";
+    cout << "\n3. Round Robin";
+    cout << "\nEnter choice: ";
+    cin >> choice;
+
+    if (choice == 1)
+    {
+        int time = 0;
+
+        for (int i = 0; i < n; i++)
+        {
+            wt[i] = time;
+            tat[i] = wt[i] + bt[i];
+            time += bt[i];
+        }
+
+        cout << "\nFCFS Scheduling";
+    }
+    else if (choice == 2)
+    {
+        for (int i = 0; i < n; i++)
+        {
+            for (int j = i + 1; j < n; j++)
+            {
+                if (bt[i] > bt[j])
+                {
+                    swap(bt[i], bt[j]);
+                    swap(p[i], p[j]);
+                }
+            }
+        }
+
+        int time = 0;
+
+        for (int i = 0; i < n; i++)
+        {
+            wt[i] = time;
+            tat[i] = wt[i] + bt[i];
+            time += bt[i];
+        }
+
+        cout << "\nSJF Scheduling";
+    }
+    else if (choice == 3)
+    {
+        int rem[20], time = 0;
+
+        cout << "Enter Time Quantum: ";
+        cin >> tq;
+
+        for (int i = 0; i < n; i++)
+            rem[i] = bt[i];
+
+        while (true)
+        {
+            bool done = true;
+
+            for (int i = 0; i < n; i++)
+            {
+                if (rem[i] > 0)
+                {
+                    done = false;
+
+                    if (rem[i] > tq)
+                    {
+                        time += tq;
+                        rem[i] -= tq;
+                    }
+                    else
+                    {
+                        time += rem[i];
+                        wt[i] = time - bt[i];
+                        rem[i] = 0;
+                    }
+                }
+            }
+
+            if (done)
+                break;
+        }
+
+        for (int i = 0; i < n; i++)
+            tat[i] = wt[i] + bt[i];
+
+        cout << "\nRound Robin Scheduling";
+    }
+    else
+    {
+        cout << "Invalid Choice";
+        return 0;
+    }
+
+    cout << "\n\nProcess\tBurst Time\tWaiting Time\tTurnaround Time";
+
+    float avgWT = 0, avgTAT = 0;
+
+    for (int i = 0; i < n; i++)
+    {
+        cout << "\nP" << p[i] << "\t" << bt[i]
+             << "\t\t" << wt[i] << "\t\t" << tat[i];
+
+        avgWT += wt[i];
+        avgTAT += tat[i];
+    }
+
+    cout << "\n\nAverage Waiting Time: " << avgWT / n;
+    cout << "\nAverage Turnaround Time: " << avgTAT / n;
+
+    return 0;
+}
+
+```
+
+---
+
+## Theory for Exam Paper
+
+### Aim
+
+To implement a CPU process scheduler in C++ supporting First-Come, First-Served (FCFS), Shortest Job First (SJF), and Round Robin (RR) scheduling algorithms and compute waiting time, turnaround time, and their averages.
+
+### Concepts Involved
+
+* **CPU Scheduling**: The process by which the operating system selects an execution-ready process from the ready queue and assigns the CPU to it.
+* **Burst Time (BT)**: The total CPU time required by a process to complete its execution.
+* **Waiting Time (WT)**: The total amount of time a process spends waiting in the ready queue before getting CPU service. In this implementation (assuming all processes arrive at time `0`), for FCFS and SJF the waiting time of a process equals the cumulative time elapsed before it starts, while in Round Robin it is computed at completion as $\text{WT} = \text{Completion Time} - \text{BT}$.
+* **Turnaround Time (TAT)**: The total time taken from a process's arrival until its completion, calculated as $\text{TAT} = \text{WT} + \text{BT}$ (when arrival time is `0`).
+* **Scheduling Policies**:
+* **FCFS**: Non-preemptive scheduling where processes execute in the exact order they are entered/queued.
+* **SJF**: Non-preemptive scheduling that sorts processes in ascending order of burst time so shorter jobs execute first.
+* **Round Robin (RR)**: Preemptive scheduling where each process gets a fixed time slice called the **time quantum** (`tq`); remaining burst time is decremented across cycles until finished.
+
+
+
+### Algorithm
+
+1. Start the program and read the number of processes `n` along with the burst time `bt[i]` for each process `P1` to `Pn`.
+2. Display the algorithm menu (`1. FCFS`, `2. SJF`, `3. Round Robin`) and read the user's `choice`.
+3. If `choice == 1` (FCFS):
+* Initialize `time = 0`.
+* For each process `i` from `0` to `n - 1`, set `wt[i] = time`, `tat[i] = wt[i] + bt[i]`, and add `bt[i]` to `time`.
+
+
+4. Else if `choice == 2` (SJF):
+* Sort `bt` (and keep `p` aligned) in ascending order of burst time.
+* Initialize `time = 0` and compute `wt[i] = time`, `tat[i] = wt[i] + bt[i]`, and `time += bt[i]` for each process.
+
+
+5. Else if `choice == 3` (Round Robin):
+* Read the time quantum `tq` and copy `bt[i]` into `rem[i]`.
+* Loop repeatedly over all processes: if `rem[i] > 0`, mark `done = false`. If `rem[i] > tq`, add `tq` to `time` and subtract `tq` from `rem[i]`; otherwise add `rem[i]` to `time`, set `wt[i] = time - bt[i]`, and set `rem[i] = 0`.
+* Stop when `done` remains `true` for a full pass, then compute `tat[i] = wt[i] + bt[i]` for each process.
+
+
+6. Else print `"Invalid Choice"` and terminate.
+7. Print each process's ID, burst time, waiting time, and turnaround time, then calculate and display the average waiting time and average turnaround time.
+
+### Applications
+
+* **Batch Job Execution**: Applying FCFS or SJF when jobs are queued in batches and overall throughput or short-task completion is desired.
+* **Interactive Multi-User Systems**: Using Round Robin so multiple active tasks receive periodic CPU slices and stay responsive.
+* **Task and Job Queues**: Scheduling background workers, print/compute jobs, or lab simulations where burst estimates or time slices are modeled.
+* **Operating System Pedagogy and Benchmarking**: Testing how different scheduling rules affect average waiting and turnaround times on identical workloads.
+
+### Advantages
+
+* **FCFS**: Easy to understand and implement, with predictable order of execution.
+* **SJF**: Lowers average waiting time compared to FCFS when short jobs are present and burst times are known.
+* **Round Robin**: Fair CPU allocation across processes and prevents a long CPU-bound task from holding the processor continuously.
+
+### Disadvantages
+
+* **FCFS**: Susceptible to the convoy effect, where a long process blocks shorter processes behind it and raises average waiting time.
+* **SJF**: Requires prior knowledge of burst times and can starve longer processes if short processes arrive continuously.
+* **Round Robin**: Context-switching overhead increases if the time quantum is too small, whereas an overly large quantum approaches FCFS behavior; additionally, this version assumes all processes arrive at time `0` without distinct arrival times.
