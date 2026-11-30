@@ -1,0 +1,157 @@
+```cpp
+#include <iostream>
+using namespace std;
+
+int main()
+{
+    int n, bt[20], prio[20], wt[20], tat[20], p[20], done[20];
+    int choice;
+
+    cout << "Enter number of processes: ";
+    cin >> n;
+
+    for (int i = 0; i < n; i++)
+    {
+        p[i] = i + 1;
+        done[i] = 0;
+        cout << "Enter burst time of P" << i + 1 << ": ";
+        cin >> bt[i];
+        cout << "Enter priority of P" << i + 1 << " (lower number = higher priority): ";
+        cin >> prio[i];
+    }
+
+    cout << "\n1. Non-Preemptive SJF";
+    cout << "\n2. Non-Preemptive Priority Scheduling";
+    cout << "\nEnter choice: ";
+    cin >> choice;
+
+    int time = 0;
+
+    if (choice == 1)
+    {
+        for (int completed = 0; completed < n; completed++)
+        {
+            int idx = -1;
+            int minBt = 1e9;
+
+            for (int i = 0; i < n; i++)
+            {
+                if (!done[i] && bt[i] < minBt)
+                {
+                    minBt = bt[i];
+                    idx = i;
+                }
+            }
+
+            wt[idx] = time;
+            tat[idx] = wt[idx] + bt[idx];
+            time += bt[idx];
+            done[idx] = 1;
+        }
+
+        cout << "\nNon-Preemptive SJF Scheduling";
+    }
+    else if (choice == 2)
+    {
+        for (int completed = 0; completed < n; completed++)
+        {
+            int idx = -1;
+            int bestPrio = 1e9;
+
+            for (int i = 0; i < n; i++)
+            {
+                if (!done[i] && prio[i] < bestPrio)
+                {
+                    bestPrio = prio[i];
+                    idx = i;
+                }
+            }
+
+            wt[idx] = time;
+            tat[idx] = wt[idx] + bt[idx];
+            time += bt[idx];
+            done[idx] = 1;
+        }
+
+        cout << "\nNon-Preemptive Priority Scheduling";
+    }
+    else
+    {
+        cout << "Invalid Choice";
+        return 0;
+    }
+
+    cout << "\n\nProcess\tBurst Time\tPriority\tWaiting Time\tTurnaround Time";
+
+    float avgWT = 0, avgTAT = 0;
+
+    for (int i = 0; i < n; i++)
+    {
+        cout << "\nP" << p[i] << "\t" << bt[i] << "\t\t" << prio[i]
+             << "\t\t" << wt[i] << "\t\t" << tat[i];
+
+        avgWT += wt[i];
+        avgTAT += tat[i];
+    }
+
+    cout << "\n\nAverage Waiting Time: " << avgWT / n;
+    cout << "\nAverage Turnaround Time: " << avgTAT / n;
+
+    return 0;
+}
+
+```
+
+---
+
+## Theory for Exam Paper
+
+### Aim
+
+To implement a simple CPU process scheduler in C++ using non-preemptive Shortest Job First (SJF) and non-preemptive Priority scheduling algorithms and compute waiting time, turnaround time, and their averages.
+
+### Concepts Involved
+
+* **Non-Preemptive Scheduling**: Once the CPU is assigned to a process, that process keeps running until it finishes its CPU burst or blocks for I/O. The operating system does not forcibly take the CPU away mid-execution.
+* **Burst Time (BT)**: Total CPU execution time required by a process to complete its task.
+* **Priority**: A numeric rank assigned to each process indicating its relative importance. In this program, a smaller number represents a higher priority (some systems use the opposite convention, so checking the rule is important).
+* **Waiting Time (WT)**: Total time a process spends waiting in the ready queue before starting execution.
+* **Turnaround Time (TAT)**: Total time from submission/arrival until completion, computed as $\text{TAT} = \text{WT} + \text{BT}$ when processes are available at time `0`.
+
+### Algorithm
+
+1. Start the program and read the number of processes `n`.
+2. For each process `i` from `0` to `n - 1`, assign process ID `i + 1`, mark `done[i] = 0`, and read its burst time `bt[i]` and priority value `prio[i]`.
+3. Display the scheduling options (`1. Non-Preemptive SJF`, `2. Non-Preemptive Priority Scheduling`) and read `choice`.
+4. Initialize elapsed `time = 0`.
+5. If `choice == 1` (Non-Preemptive SJF):
+* Repeat `n` times: scan all unfinished processes (`done[i] == 0`) to find the index `idx` with the smallest burst time `bt[i]`.
+* Set `wt[idx] = time`, `tat[idx] = wt[idx] + bt[idx]`, advance `time` by `bt[idx]`, and mark `done[idx] = 1`.
+
+
+6. Else if `choice == 2` (Non-Preemptive Priority Scheduling):
+* Repeat `n` times: scan all unfinished processes (`done[i] == 0`) to find the index `idx` with the highest priority (lowest `prio[i]` value).
+* Set `wt[idx] = time`, `tat[idx] = wt[idx] + bt[idx]`, advance `time` by `bt[idx]`, and mark `done[idx] = 1`.
+
+
+7. Else print `"Invalid Choice"` and exit.
+8. Display each process's ID, burst time, priority, waiting time, and turnaround time, then print the average waiting time and average turnaround time.
+
+### Applications
+
+* **Batch Processing Systems**: Running non-interactive jobs where shortest tasks or higher-importance tasks should be prioritized without mid-job interruption.
+* **Print Spools and Background Queues**: Ordering jobs by size or priority when each job runs straight through once started.
+* **System Maintenance and Utility Tasks**: Prioritizing critical housekeeping tasks ahead of routine or longer-running jobs.
+* **OS Lab Simulations**: Evaluating how burst-based versus priority-based non-preemptive selection affects average wait and turnaround metrics.
+
+### Advantages
+
+* **No Mid-Execution Context Switch Overhead During a Burst**: Because a selected process runs until completion, the CPU avoids repeated preemption switches inside a single burst.
+* **Low Average Waiting Time in SJF**: Executing shorter bursts first reduces average waiting time compared to FCFS on typical workloads.
+* **Importance-Driven Execution in Priority Scheduling**: Ensures urgent or critical processes get scheduled ahead of lower-priority ones.
+
+### Disadvantages
+
+* **Starvation**: Low-priority processes in Priority scheduling—or long processes in SJF—can wait indefinitely if higher-priority or shorter processes keep arriving.
+* **Burst Time Estimation Requirement**: True SJF requires knowing CPU burst lengths ahead of time, which is hard to predict accurately in real systems.
+* **Lower Responsiveness for Interactive Tasks**: Non-preemptive execution means an interactive task must wait if a long non-preemptive job currently holds the CPU.
