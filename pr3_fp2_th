@@ -1,0 +1,136 @@
+```cpp
+#include <iostream>
+using namespace std;
+
+int main()
+{
+    int n, at[20], bt[20], prio[20], rem[20], wt[20], tat[20], ct[20], p[20];
+    int completed = 0, currentTime = 0;
+
+    cout << "Enter number of processes: ";
+    cin >> n;
+
+    for (int i = 0; i < n; i++)
+    {
+        p[i] = i + 1;
+        cout << "Enter arrival time of P" << i + 1 << ": ";
+        cin >> at[i];
+        cout << "Enter burst time of P" << i + 1 << ": ";
+        cin >> bt[i];
+        cout << "Enter priority of P" << i + 1 << " (lower number = higher priority): ";
+        cin >> prio[i];
+        rem[i] = bt[i];
+    }
+
+    while (completed < n)
+    {
+        int idx = -1;
+        int bestPrio = 1e9;
+
+        for (int i = 0; i < n; i++)
+        {
+            if (at[i] <= currentTime && rem[i] > 0)
+            {
+                if (prio[i] < bestPrio)
+                {
+                    bestPrio = prio[i];
+                    idx = i;
+                }
+                else if (prio[i] == bestPrio)
+                {
+                    if (at[i] < at[idx])
+                    {
+                        idx = i;
+                    }
+                }
+            }
+        }
+
+        if (idx == -1)
+        {
+            currentTime++;
+            continue;
+        }
+
+        rem[idx]--;
+        currentTime++;
+
+        if (rem[idx] == 0)
+        {
+            completed++;
+            ct[idx] = currentTime;
+            tat[idx] = ct[idx] - at[idx];
+            wt[idx] = tat[idx] - bt[idx];
+        }
+    }
+
+    cout << "\nProcess\tArrival\tBurst\tPriority\tCompletion\tTurnaround\tWaiting";
+
+    float avgWT = 0, avgTAT = 0;
+
+    for (int i = 0; i < n; i++)
+    {
+        cout << "\nP" << p[i] << "\t" << at[i] << "\t" << bt[i] << "\t" << prio[i]
+             << "\t\t" << ct[i] << "\t\t" << tat[i] << "\t\t" << wt[i];
+
+        avgWT += wt[i];
+        avgTAT += tat[i];
+    }
+
+    cout << "\n\nAverage Waiting Time: " << avgWT / n;
+    cout << "\nAverage Turnaround Time: " << avgTAT / n;
+
+    return 0;
+}
+
+```
+
+---
+
+## Theory for Exam Paper
+
+### Aim
+
+To implement a simple CPU process scheduler in C++ using the preemptive Priority scheduling algorithm and compute completion time, turnaround time, waiting time, and their averages.
+
+### Concepts Involved
+
+* **Preemptive Scheduling**: A scheduling policy in which the operating system can interrupt a currently running process and reassign the CPU to another ready process before the running process finishes its burst.
+* **Priority Scheduling**: Each process is assigned a priority value, and the scheduler selects the ready process with the highest priority. In this program, a smaller number represents a higher priority (some systems use larger numbers for higher priority, depending on convention).
+* **Arrival Time (AT) and Burst Time (BT)**: Arrival time is when a process enters the ready queue, and burst time is the total CPU execution time it needs.
+* **Remaining Time**: The CPU execution time still left for a process that has started running and may be preempted mid-way.
+* **Completion Time (CT), Turnaround Time (TAT), and Waiting Time (WT)**: Completion time is when a process finishes execution; turnaround time is $\text{TAT} = \text{CT} - \text{AT}$; waiting time is $\text{WT} = \text{TAT} - \text{BT}$.
+
+### Algorithm
+
+1. Start the program and read the number of processes `n`.
+2. For each process `i` from `0` to `n - 1`, assign ID `i + 1` and read its arrival time `at[i]`, burst time `bt[i]`, and priority `prio[i]`, then initialize `rem[i] = bt[i]`.
+3. Set `completed = 0` and `currentTime = 0`.
+4. While `completed < n`:
+* Search all processes that have arrived (`at[i] <= currentTime`) and still have remaining burst time (`rem[i] > 0`).
+* Select the process `idx` with the highest priority (lowest `prio[i]`), breaking ties by earlier arrival time.
+* If no process has arrived yet, increment `currentTime` and continue.
+* Execute `idx` for one time unit: decrement `rem[idx]` by `1` and increment `currentTime` by `1`.
+* If `rem[idx]` reaches `0`, increment `completed`, record `ct[idx] = currentTime`, compute `tat[idx] = ct[idx] - at[idx]`, and compute `wt[idx] = tat[idx] - bt[idx]`.
+
+
+5. Print the table of arrival, burst, priority, completion, turnaround, and waiting times for each process, along with the average waiting time and average turnaround time.
+
+### Applications
+
+* **Real-Time and Time-Critical Systems**: Ensuring urgent tasks or high-priority events preempt lower-priority background work promptly upon arrival.
+* **Operating System Kernel and System Daemons**: Giving critical system routines or high-importance user tasks faster access to the CPU.
+* **Interactive Multi-Tasking Environments**: Allowing high-priority responsive processes to interrupt long-running low-priority jobs.
+* **Priority-Driven Task Queues**: Managing workloads where task urgency varies dynamically over time as new jobs arrive.
+
+### Advantages
+
+* **Fast Response for High-Priority Arrivals**: A newly arrived high-priority process does not wait for a lower-priority burst to finish before getting CPU time.
+* **Clear Importance Ordering**: Critical tasks consistently take precedence over routine tasks when multiple processes are ready.
+* **Flexible Policy**: Supports explicit prioritization of processes according to workload or system requirements.
+
+### Disadvantages
+
+* **Starvation**: Low-priority processes can be repeatedly preempted and delayed indefinitely if higher-priority processes keep arriving (often mitigated using aging).
+* **Context-Switch Overhead**: Frequent preemption when high-priority tasks arrive can increase context switches and scheduling overhead.
+* **Priority Assignment Challenges**: Setting static priorities poorly can cause inversion or unfairness if low-priority tasks hold needed resources or get starved.
