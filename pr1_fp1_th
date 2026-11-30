@@ -1,0 +1,466 @@
+# **Operating System – Practical No. 1 (Further Practice 1)**
+
+**Shell Script to Implement Various File and Directory Related Commands**
+
+## **1. Working Code**
+
+```
+#!/bin/bash
+
+echo "File and Directory Operations"
+
+mkdir myfolder
+echo "Directory created successfully"
+
+cd myfolder
+
+touch file1.txt
+echo "File created successfully"
+
+echo "Hello, Welcome to Operating System Practical" > file1.txt
+
+echo "File Content:"
+cat file1.txt
+
+echo "List of Files:"
+ls
+
+cp file1.txt file2.txt
+echo "File copied successfully"
+
+mv file2.txt renamed.txt
+echo "File renamed successfully"
+
+echo "Updated File List:"
+ls
+
+rm renamed.txt
+echo "File deleted successfully"
+
+cd ..
+
+rm -r myfolder
+echo "Directory deleted successfully"
+
+echo "All Operations Completed"
+```
+
+**Note:** This program creates a folder named `myfolder` and deletes it after completing the operations. Make sure you don't already have important data in a folder with that name.
+
+## **2. Aim**
+
+To write and execute a shell script that implements various file and directory-related commands in Linux.
+
+## **3. Theory**
+
+### **A. File**
+
+A file is a collection of data or information stored in a computer system. It can contain text, images, programs or other information.
+
+Examples: `file.txt`, `photo.jpg`, `program.c`.
+
+### **B. Directory**
+
+A directory is a location used to store and organize files and other directories. It is also commonly called a folder.
+
+Directories help users manage files in an organized manner.
+
+### **C. Linux Commands**
+
+Linux provides several commands to create, display, copy, move, rename and delete files and directories.
+
+These commands are executed through the Linux terminal.
+
+### **D. File and Directory Commands Used**
+
+| Command | Description                               |
+| ------- | ----------------------------------------- |
+| `pwd`   | Displays the present working directory.   |
+| `ls`    | Lists files and directories.              |
+| `mkdir` | Creates a new directory.                  |
+| `rmdir` | Removes an empty directory.               |
+| `touch` | Creates an empty file.                    |
+| `cd`    | Changes the current directory.            |
+| `cat`   | Displays the contents of a file.          |
+| `echo`  | Displays text or writes text into a file. |
+| `cp`    | Copies files or directories.              |
+| `mv`    | Moves or renames files and directories.   |
+| `rm`    | Deletes files.                            |
+| `rm -r` | Deletes a directory and its contents.     |
+
+### **E. Important Operators Used**
+
+| Operator | Meaning                                                  |
+| -------- | -------------------------------------------------------- |
+| `>`      | Writes output to a file and overwrites existing content. |
+| `>>`     | Appends output to the end of a file.                     |
+| `..`     | Represents the parent directory.                         |
+| `.`      | Represents the current directory.                        |
+
+### **F. Explanation of Important Commands**
+
+**1. mkdir**
+
+Used to create a new directory.
+
+```
+mkdir myfolder
+```
+
+**2. touch**
+
+Used to create an empty file.
+
+```
+touch file.txt
+```
+
+**3. cd**
+
+Used to change the current directory.
+
+```
+cd myfolder
+```
+
+**4. ls**
+
+Used to display the files and directories present in the current directory.
+
+```
+ls
+```
+
+**5. cat**
+
+Used to display the contents of a file.
+
+```
+cat file.txt
+```
+
+**6. cp**
+
+Used to create a copy of an existing file.
+
+```
+cp file.txt copy.txt
+```
+
+**7. mv**
+
+Used to move or rename a file.
+
+```
+mv file.txt newfile.txt
+```
+
+**8. rm**
+
+Used to delete a file.
+
+```
+rm file.txt
+```
+
+**9. rmdir**
+
+Used to remove an empty directory.
+
+```
+rmdir myfolder
+```
+
+**10. rm -r**
+
+Used to remove a directory along with its contents.
+
+```
+rm -r myfolder
+```
+
+## **4. Applications**
+
+1. **File Management:** Helps create, copy, rename and delete files.
+2. **Directory Management:** Helps create and organize folders.
+3. **Data Organization:** Keeps files arranged in a proper structure.
+4. **Automation:** Automates repetitive file and directory operations.
+5. **System Administration:** Helps administrators manage files and directories.
+6. **Backup Management:** The `cp` command can be used to create file backups.
+7. **Software Development:** Helps programmers organize source code and project files.
+8. **Storage Management:** Helps remove unnecessary files and directories.
+
+## **5. Advantages**
+
+1. **Easy to Use:** Linux commands are simple and easy to understand.
+2. **Time Saving:** Multiple operations can be performed quickly.
+3. **Automation:** Shell scripts automate repetitive tasks.
+4. **Efficient:** Commands execute quickly and use fewer system resources.
+5. **Organized Storage:** Helps maintain files and directories systematically.
+6. **Flexible:** Supports different file and directory operations.
+7. **Batch Processing:** Multiple commands can be executed through a single script.
+
+## **6. Disadvantages**
+
+1. **Command Knowledge Required:** Users must know the correct commands and syntax.
+2. **Deletion Risk:** Incorrect use of `rm` can permanently delete important files.
+3. **Permission Issues:** Some operations require special user permissions.
+4. **Human Errors:** Incorrect file names or paths may cause errors.
+5. **Shell Dependency:** Scripts may require a compatible shell to execute.
+6. **Limited User Interface:** Commands are executed through a terminal rather than a graphical interface.
+7. **Difficult for Beginners:** Remembering different commands can be challenging initially.
+
+## **7. Algorithm**
+
+1. Start.
+2. Specify the Bash interpreter.
+3. Display the heading.
+4. Create a directory using `mkdir`.
+5. Enter the newly created directory using `cd`.
+6. Create a file using `touch`.
+7. Write content into the file using `echo`.
+8. Display the file contents using `cat`.
+9. Display the list of files using `ls`.
+10. Copy the file using `cp`.
+11. Rename the copied file using `mv`.
+12. Display the updated file list.
+13. Delete the renamed file using `rm`.
+14. Return to the parent directory using `cd ..`.
+15. Delete the directory using `rm -r`.
+16. Display the completion message.
+17. Stop.
+
+## **8. Explanation of the Program**
+
+**1. Create a directory**
+
+```
+mkdir myfolder
+```
+
+Creates a new directory named `myfolder`.
+
+**2. Enter the directory**
+
+```
+cd myfolder
+```
+
+Changes the current working directory to `myfolder`.
+
+**3. Create a file**
+
+```
+touch file1.txt
+```
+
+Creates an empty file named `file1.txt`.
+
+**4. Write content**
+
+```
+echo "Hello, Welcome to Operating System Practical" > file1.txt
+```
+
+Writes the given text into `file1.txt`. The `>` operator overwrites existing content.
+
+**5. Display file content**
+
+```
+cat file1.txt
+```
+
+Displays the content stored in the file.
+
+**6. List files**
+
+```
+ls
+```
+
+Displays the files and directories in the current directory.
+
+**7. Copy the file**
+
+```
+cp file1.txt file2.txt
+```
+
+Creates a copy of `file1.txt` named `file2.txt`.
+
+**8. Rename the copied file**
+
+```
+mv file2.txt renamed.txt
+```
+
+Renames `file2.txt` to `renamed.txt`.
+
+**9. Delete the renamed file**
+
+```
+rm renamed.txt
+```
+
+Deletes the file named `renamed.txt`.
+
+**10. Return to the parent directory**
+
+```
+cd ..
+```
+
+Moves one level up from the current directory.
+
+**11. Delete the directory**
+
+```
+rm -r myfolder
+```
+
+Deletes `myfolder` and all the files present inside it.
+
+## **9. Output**
+
+**Sample terminal output**
+
+```
+File and Directory Operations
+Directory created successfully
+File created successfully
+
+File Content:
+Hello, Welcome to Operating System Practical
+
+List of Files:
+file1.txt
+
+File copied successfully
+File renamed successfully
+
+Updated File List:
+file1.txt  renamed.txt
+
+File deleted successfully
+Directory deleted successfully
+All Operations Completed
+```
+
+## **10. Analysis**
+
+1. The program demonstrates various file and directory operations in Linux.
+2. The `mkdir` command creates a new directory.
+3. The `touch` command creates an empty file.
+4. The `echo` and `cat` commands are used to write and display file contents.
+5. The `cp` command copies a file, while `mv` renames it.
+6. The `rm` and `rm -r` commands delete files and directories.
+7. All operations are performed automatically through a single shell script.
+
+## **11. Conclusion / Result**
+
+The shell script to implement various file and directory-related commands was successfully written and executed. It performs operations such as creating directories, creating files, writing and displaying content, copying, renaming and deleting files and directories.
+
+## **12. How to Execute the Program**
+
+**Step 1: Create a shell script file**
+
+```
+nano fileoperations.sh
+```
+
+**Step 2:** Type or paste the program into the file.
+
+**Step 3:** Save using `Ctrl + O`, press Enter and exit using `Ctrl + X`.
+
+**Step 4: Give execution permission**
+
+```
+chmod +x fileoperations.sh
+```
+
+**Step 5: Execute the script**
+
+```
+./fileoperations.sh
+```
+
+## **13. Important Viva Questions and Answers**
+
+| Question                                     | Answer                                                         |
+| -------------------------------------------- | -------------------------------------------------------------- |
+| 1. What is a file?                           | A collection of data stored in a computer.                     |
+| 2. What is a directory?                      | A location used to store and organize files.                   |
+| 3. What is `mkdir`?                          | Command used to create a directory.                            |
+| 4. What is `rmdir`?                          | Command used to delete an empty directory.                     |
+| 5. What is `touch`?                          | Command used to create an empty file.                          |
+| 6. What is `ls`?                             | Command used to list files and directories.                    |
+| 7. What is `pwd`?                            | Command used to display the present working directory.         |
+| 8. What is `cd`?                             | Command used to change the directory.                          |
+| 9. What is `cat`?                            | Command used to display file contents.                         |
+| 10. What is `cp`?                            | Command used to copy files.                                    |
+| 11. What is `mv`?                            | Command used to move or rename files.                          |
+| 12. What is `rm`?                            | Command used to delete files.                                  |
+| 13. What is `rm -r`?                         | Command used to delete a directory and its contents.           |
+| 14. What is the use of `echo`?               | It displays text or writes text into a file.                   |
+| 15. What is the use of `>`?                  | It redirects output into a file, overwriting existing content. |
+| 16. What is the use of `>>`?                 | It appends output to a file.                                   |
+| 17. What does `cd ..` do?                    | Moves to the parent directory.                                 |
+| 18. What is a shell script?                  | A file containing multiple shell commands.                     |
+| 19. What is the extension of a shell script? | Usually `.sh`.                                                 |
+| 20. What is `chmod +x`?                      | It adds execution permission to a file.                        |
+
+## **Last-minute revision**
+
+**mkdir**
+
+Create directory
+
+**rmdir**
+
+Delete empty directory
+
+**touch**
+
+Create empty file
+
+**ls**
+
+List files
+
+**pwd**
+
+Show current location
+
+**cd**
+
+Change directory
+
+**cat**
+
+Display file content
+
+**cp**
+
+Copy file
+
+**mv**
+
+Move or rename file
+
+**rm**
+
+Delete file
+
+**rm -r**
+
+Delete directory and contents
+
+**>**
+
+Overwrite file content
+
+**>>**
+
+Append file content
+
+**Exam tip:** Pay special attention to the difference between `rmdir` and `rm -r`, and between `>` and `>>`. These are common viva questions. Also remember `mkdir`, `touch`, `cp`, `mv` and `rm`, because the examiner may ask you to demonstrate any one of them.
