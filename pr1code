@@ -1,0 +1,11 @@
+#!/bin/bash
+
+echo "Disk Space Usage"
+
+df -h | awk 'NR == 1 || $NF == "/" {
+    print "Filesystem : " $1
+    print "Total Space: " $2
+    print "Used Space : " $3
+    print "Available  : " $4
+    print "Usage      : " $5
+}'
