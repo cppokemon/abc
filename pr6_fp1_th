@@ -1,0 +1,176 @@
+```cpp
+#include <iostream>
+using namespace std;
+
+int main()
+{
+    int m, n;
+    int blockSize[20], processSize[20];
+    int allocation[20];
+    int choice;
+
+    cout << "Enter number of memory blocks: ";
+    cin >> m;
+
+    cout << "Enter size of each memory block:\n";
+    for (int i = 0; i < m; i++)
+    {
+        cout << "Block " << i + 1 << ": ";
+        cin >> blockSize[i];
+    }
+
+    cout << "\nEnter number of processes: ";
+    cin >> n;
+
+    cout << "Enter memory required by each process:\n";
+    for (int i = 0; i < n; i++)
+    {
+        cout << "Process " << i + 1 << ": ";
+        cin >> processSize[i];
+    }
+
+    cout << "\n1. Best Fit\n2. Worst Fit\n3. First Fit\n";
+    cout << "Enter choice: ";
+    cin >> choice;
+
+    int remBlock[20];
+    for (int i = 0; i < m; i++)
+        remBlock[i] = blockSize[i];
+
+    for (int i = 0; i < n; i++)
+        allocation[i] = -1;
+
+    if (choice == 1)
+    {
+        for (int i = 0; i < n; i++)
+        {
+            int bestIdx = -1;
+            for (int j = 0; j < m; j++)
+            {
+                if (remBlock[j] >= processSize[i])
+                {
+                    if (bestIdx == -1 || remBlock[j] < remBlock[bestIdx])
+                        bestIdx = j;
+                }
+            }
+
+            if (bestIdx != -1)
+            {
+                allocation[i] = bestIdx;
+                remBlock[bestIdx] -= processSize[i];
+            }
+        }
+        cout << "\nBest Fit Allocation";
+    }
+    else if (choice == 2)
+    {
+        for (int i = 0; i < n; i++)
+        {
+            int worstIdx = -1;
+            for (int j = 0; j < m; j++)
+            {
+                if (remBlock[j] >= processSize[i])
+                {
+                    if (worstIdx == -1 || remBlock[j] > remBlock[worstIdx])
+                        worstIdx = j;
+                }
+            }
+
+            if (worstIdx != -1)
+            {
+                allocation[i] = worstIdx;
+                remBlock[worstIdx] -= processSize[i];
+            }
+        }
+        cout << "\nWorst Fit Allocation";
+    }
+    else if (choice == 3)
+    {
+        for (int i = 0; i < n; i++)
+        {
+            for (int j = 0; j < m; j++)
+            {
+                if (remBlock[j] >= processSize[i])
+                {
+                    allocation[i] = j;
+                    remBlock[j] -= processSize[i];
+                    break;
+                }
+            }
+        }
+        cout << "\nFirst Fit Allocation";
+    }
+    else
+    {
+        cout << "Invalid choice";
+        return 0;
+    }
+
+    cout << "\n\nProcess No.\tProcess Size\tBlock No.\tRemaining Block Size";
+    for (int i = 0; i < n; i++)
+    {
+        cout << "\nP" << i + 1 << "\t\t" << processSize[i] << "\t\t";
+        if (allocation[i] != -1)
+            cout << "B" << allocation[i] + 1 << "\t\t" << remBlock[allocation[i]];
+        else
+            cout << "Not Allocated\t-";
+    }
+
+    cout << "\n";
+    return 0;
+}
+
+```
+
+---
+
+## Theory for Exam Paper
+
+### Aim
+
+To implement contiguous memory allocation algorithms—specifically Best Fit and Worst Fit (along with First Fit)—in C++ to allocate processes to memory blocks and display allocation status and remaining block sizes.
+
+### Concepts Involved
+
+* **Contiguous Memory Allocation**: A memory management scheme where each process is assigned a single contiguous section of physical memory large enough to hold it.
+* **Best Fit**: Searches all free memory blocks and allocates the process to the smallest available block that is large enough to fit it, aiming to minimize wasted leftover space per allocation.
+* **Worst Fit**: Searches all free memory blocks and allocates the process to the largest available block, aiming to leave a large leftover fragment that may still be usable by later processes.
+* **First Fit**: Scans blocks from the start and assigns the process to the first free block that has enough space.
+* **Internal and External Fragmentation**: Internal fragmentation occurs when allocated space is slightly larger than requested memory (wasted inside an allocated partition), while external fragmentation occurs when total free memory is enough for a request but scattered in non-contiguous holes.
+
+### Algorithm
+
+1. Start the program and read the number of memory blocks `m` and the size of each block.
+2. Read the number of processes `n` and the memory size required by each process.
+3. Display the allocation choices (`1. Best Fit`, `2. Worst Fit`, `3. First Fit`) and read `choice`.
+4. Copy initial block sizes into `remBlock` and initialize `allocation[i] = -1` for all `n` processes.
+5. For each process `i` from `0` to `n - 1`:
+* **Best Fit (`choice == 1`)**: Scan all blocks `j`; among blocks with `remBlock[j] >= processSize[i]`, pick the index `bestIdx` with the smallest `remBlock[j]`. If found, record `allocation[i] = bestIdx` and subtract `processSize[i]` from `remBlock[bestIdx]`.
+* **Worst Fit (`choice == 2`)**: Scan all blocks `j`; among blocks with `remBlock[j] >= processSize[i]`, pick the index `worstIdx` with the largest `remBlock[j]`. If found, record `allocation[i] = worstIdx` and subtract `processSize[i]` from `remBlock[worstIdx]`.
+* **First Fit (`choice == 3`)**: Pick the first block `j` where `remBlock[j] >= processSize[i]`, set `allocation[i] = j`, update `remBlock[j]`, and stop scanning for that process.
+
+
+6. Print each process number, required size, allocated block number (or `Not Allocated`), and remaining free space in that block.
+
+### Applications
+
+* **Fixed or Variable Partition Memory Managers**: Assigning memory segments to incoming programs or tasks in operating system memory allocators.
+* **Custom Heap and Pool Allocators**: Managing memory chunks inside runtimes, embedded systems, or simulators where contiguous blocks are tracked.
+* **Resource and Slot Assignment**: Placing workloads of varying sizes into storage blocks, buffer pools, or capacity slots.
+* **Operating System Lab Evaluation**: Comparing how Best Fit and Worst Fit distribute memory holes across varying process sizes.
+
+### Advantages
+
+* **Best Fit**: Minimizes immediate unused space left over in the chosen block for a single allocation and preserves larger blocks for bigger requests.
+* **Worst Fit**: Leaves larger remaining fragments after allocation compared to Best Fit, which can accommodate medium-sized requests that Best Fit might strand in tiny unusable holes.
+* **Simple and Deterministic**: Both rules are straightforward to implement and trace on small block and process lists.
+
+### Disadvantages
+
+* **Best Fit**: Often creates many tiny, unusable leftover fragments (external fragmentation) and scans all blocks for every process.
+* **Worst Fit**: Can break down large free blocks rapidly, leaving fewer large contiguous regions for big processes later on, while still scanning all blocks.
+* **External Fragmentation Over Time**: Repeated allocation and release in contiguous schemes can scatter free space so total free memory exists without any single contiguous block big enough.
+
+### Conclusion
+
+Best Fit and Worst Fit apply opposite selection criteria—smallest sufficient block versus largest available block—to place processes into memory, demonstrating clear trade-offs in leftover space and fragmentation behavior.
