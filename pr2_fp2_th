@@ -1,0 +1,126 @@
+```cpp
+#include <cstring>
+#include <iostream>
+#include <sys/ipc.h>
+#include <sys/msg.h>
+#include <sys/types.h>
+#include <sys/wait.h>
+#include <unistd.h>
+
+using namespace std;
+
+struct Message {
+    long msg_type;
+    char msg_text[128];
+};
+
+int main() {
+    key_t key = ftok("progfile", 65);
+    if (key == -1) {
+        perror("ftok");
+        return 1;
+    }
+
+    int msgid = msgget(key, 0666 | IPC_CREAT);
+    if (msgid == -1) {
+        perror("msgget");
+        return 1;
+    }
+
+    pid_t pid = fork();
+    if (pid < 0) {
+        perror("fork");
+        return 1;
+    }
+
+    if (pid == 0) {
+        Message incoming;
+        if (msgrcv(msgid, &incoming, sizeof(incoming.msg_text), 1, 0) == -1) {
+            perror("msgrcv");
+            _exit(1);
+        }
+        cout << "Child (PID " << getpid() << ") received message: "
+             << incoming.msg_text << endl;
+        _exit(0);
+    } else {
+        Message outgoing;
+        outgoing.msg_type = 1;
+        strncpy(outgoing.msg_text, "Hello Child via Message Queue", sizeof(outgoing.msg_text) - 1);
+        outgoing.msg_text[sizeof(outgoing.msg_text) - 1] = '\0';
+
+        if (msgsnd(msgid, &outgoing, sizeof(outgoing.msg_text), 0) == -1) {
+            perror("msgsnd");
+            return 1;
+        }
+
+        wait(NULL);
+        cout << "Parent (PID " << getpid() << ") finished waiting for child." << endl;
+
+        if (msgctl(msgid, IPC_RMID, nullptr) == -1) {
+            perror("msgctl");
+            return 1;
+        }
+    }
+
+    return 0;
+}
+
+```
+
+---
+
+## Theory for Exam Paper
+
+### Aim
+
+To implement interprocess communication between a parent process and a child process using message passing via a message queue.
+
+### Concepts Involved
+
+* **Message Passing IPC**: A communication model where processes exchange discrete data packets (messages) through kernel-managed send and receive operations rather than sharing memory directly.
+* **Message Queue**: A linked or ordered queue maintained by the operating system kernel where sender processes place messages and receiver processes retrieve them, optionally filtered by message type.
+* **System V Message Queue Calls**:
+* **`ftok()`**: Generates a system-wide IPC key from a file path and project identifier.
+* **`msgget()`**: Creates a new message queue or accesses an existing one associated with the key.
+* **`msgsnd()`**: Sends a formatted message structure (containing a positive `msg_type` and payload) into the queue.
+* **`msgrcv()`**: Reads a message of the requested type from the queue into a local buffer.
+* **`msgctl()`**: Performs control operations on the queue, such as removing it (`IPC_RMID`) once no longer needed.
+
+
+* **Process Creation and Waiting (`fork()`, `wait()`)**: `fork()` creates a child process to receive the message, and `wait()` pauses the parent until the child completes execution before deleting the queue.
+
+### Algorithm
+
+1. Start the program and generate an IPC key using `ftok()`.
+2. Create or open a message queue using `msgget()` and obtain the message queue ID.
+3. Spawn a child process with `fork()`.
+4. In the child process (`pid == 0`):
+* Call `msgrcv()` to receive a message of type `1` from the queue.
+* Print the received message along with the child process ID and terminate.
+
+
+5. In the parent process (`pid > 0`):
+* Populate a `Message` structure with type `1` and text data, then send it using `msgsnd()`.
+* Wait for the child process to terminate using `wait()`.
+* Remove the message queue using `msgctl()` with `IPC_RMID` and exit.
+
+
+
+### Applications
+
+* **Client-Server and Task Queues**: Passing structured requests, job commands, or status replies between independent processes.
+* **Decoupled Producer-Consumer Workflows**: Allowing sender and receiver processes to exchange discrete records with clear message boundaries.
+* **Distributed and Multi-Service Systems**: Extending message-oriented communication patterns across local processes or networked nodes.
+* **Event Notification Systems**: Dispatching typed control messages or signals between cooperating modules.
+
+### Advantages
+
+* **Preserves Message Boundaries**: Unlike raw byte-stream pipes, each `msgsnd()` / `msgrcv()` call handles distinct structured messages.
+* **Supports Related and Unrelated Processes**: Processes sharing the same IPC key can communicate even without a parent-child relationship.
+* **Selective Retrieval by Type**: Receivers can read messages matching a specific `msg_type` rather than strictly in arrival order.
+
+### Disadvantages
+
+* **Data Copying Overhead**: The kernel copies messages between user space and kernel space on send and receive, making it slower than shared memory for large data volumes.
+* **Queue Limits and Cleanup**: System limits restrict queue sizes and message counts, and unused queues remain in the kernel until explicitly removed or system reboot.
+* **Extra Boilerplate**: Requires defining message structures, managing keys/IDs, and handling IPC errors compared to simpler pipes.
